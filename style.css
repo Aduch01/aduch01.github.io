@@ -5,7 +5,7 @@
    LAYOUT: tablette paysage = 3 colonnes de widgets ; portrait/téléphone = une pile ; dock flottant en verre */
 :root{color-scheme:dark;
 --bg:#070816;--ink:#f5f7ff;--mut:rgba(235,240,255,.62);--line:rgba(255,255,255,.14);
---glass:rgba(255,255,255,.075);--glass2:rgba(255,255,255,.12);--edge:rgba(255,255,255,.18);
+--glass:rgba(34,38,78,.5);--glass2:rgba(255,255,255,.12);--edge:rgba(255,255,255,.18);
 --acc1:#8b7bff;--acc2:#3b82f6;--acc:#7c8bff;--sky:#5ecbff;--r:28px}
 *{box-sizing:border-box;min-width:0}
 html,body{min-height:100%}
@@ -655,3 +655,23 @@ html{-webkit-text-size-adjust:100%;touch-action:manipulation}
 /* vignette illustrée dans la liste des recettes */
 .artpic{display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,var(--c1),var(--c2));overflow:hidden}
 .artpic .dart{width:120%;height:auto;animation:none;filter:none}
+
+/* ====== v47 : fluidité tablette ====== */
+/* plus de flou d'arrière-plan en temps réel (très coûteux sur tablette pendant les glissements) : verre teinté à la place */
+.glass,.plate,.chip,.ghost,.seg,.dock,.toast,textarea,input[type=text],.day,.stat,.mline,.item,.rcard,.sheet,.viewer,.homebtn,.dots,.set-card,.vo-card{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.sheet{background:rgba(9,10,28,.94)}.viewer{background:rgba(4,5,14,.95)}
+.dots,.homebtn{background:rgba(22,24,54,.82)}
+/* pendant qu'on fait glisser les pages, les animations décoratives se mettent en pause */
+body.pg-moving .scene *,body.pg-moving .dart,body.pg-moving .aurora i{animation-play-state:paused!important}
+.dart{will-change:transform}
+/* carrousel d'idées : le geste horizontal change d'idée, pas de page */
+.id-stage{touch-action:pan-y}
+/* pas de « page précédente » du navigateur en glissant au bord */
+html,body{overscroll-behavior:none}
+/* bouton « Accueil » visible sur tous les appareils (tablette, téléphone, ordinateur) */
+.homebtn{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;z-index:25;display:inline-flex;align-items:center;gap:8px;padding:10px 16px 10px 12px;min-height:44px;border-radius:999px;color:#fff;text-decoration:none;font-weight:700;font-size:16px;border:1px solid rgba(255,255,255,.22);box-shadow:0 10px 24px -12px rgba(0,0,0,.7);transition:opacity .25s,translate .3s cubic-bezier(.3,1.4,.5,1)}
+.homebtn svg{width:20px;height:20px}
+.homebtn[hidden]{display:inline-flex!important;opacity:0;translate:-20px 0;pointer-events:none}
+.homebtn:active{scale:.94}
+.page:not(.home-pg) .pg{padding-top:calc(68px + env(safe-area-inset-top))}
+.viewer{z-index:45}
