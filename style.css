@@ -400,7 +400,7 @@ body.editing .app-ic:nth-child(2n){animation-delay:-.15s}
 .page h1.v{margin-top:8px}
 /* icônes en relief : ombre portée plus marquée */
 .app-ic svg{filter:drop-shadow(0 10px 14px rgba(0,0,0,.45)) drop-shadow(0 2px 3px rgba(0,0,0,.35))}
-.page{content-visibility:auto;contain-intrinsic-size:100vw 100vh}
+/* (content-visibility retiré : Safari/iPhone n'affichait plus les pages) */
 
 /* points : barre qu'on peut balayer */
 .dots{padding:12px 14px;gap:6px;touch-action:none;cursor:pointer;bottom:max(14px,env(safe-area-inset-bottom))}
