@@ -3,8 +3,10 @@
 import {initializeApp} from './lib/firebase-app.js';
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from './lib/firebase-firestore.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from './lib/firebase-auth.js';
-import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=51';
+import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=52';
 
+/* état partagé déclaré en premier : évite les erreurs « before initialization » au démarrage */
+var curPage='',firstGo=true,wxKind='',wxP=[],wxRaf=0,wxVis=true,flash=0;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLORS=['#ffd84d','#ff9eb8','#8fd0ff','#f1f1ea','#ffb37a'];
@@ -438,10 +440,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tocs]');if
 var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var MO=null;
 function fxBadge(t,ok){const b=$('#fxinfo');if(b){b.textContent=t;b.classList.toggle('ok',!!ok)}}
-fxBadge(RM?'Version 51 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 51 · chargement des animations…');
+fxBadge(RM?'Version 52 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 52 · chargement des animations…');
 if(!RM){const sc=document.createElement('script');sc.src='lib/motion.js';sc.async=true;
- sc.onerror=()=>fxBadge('Version 51 · animations non chargées (connexion ?)');
- sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 51 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 51 · animations non chargées')};document.head.appendChild(sc)}
+ sc.onerror=()=>fxBadge('Version 52 · animations non chargées (connexion ?)');
+ sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 52 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 52 · animations non chargées')};document.head.appendChild(sc)}
 const SPR={type:'spring',stiffness:420,damping:28};
 function fx(el,kf,o){if(!MO||!el)return null;try{return MO.animate(el,kf,{type:'spring',stiffness:420,damping:28,...o})}catch(e){return null}}
 function fxView(v){if(!MO||!v)return;
@@ -457,7 +459,7 @@ function fxTemp(){const el=document.querySelector('#h-wx .big');if(!el||!D.wx)re
 /* ---------- effets visuels : météo animée, reflets, loupe du dock, confettis ---------- */
 var RMX=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* météo animée dans le widget */
-const WC=$('#wxfx'),wctx=WC.getContext('2d');let wxKind='',wxP=[],wxRaf=0,wxVis=true,flash=0;
+const WC=$('#wxfx'),wctx=WC.getContext('2d');wxKind='';wxP=[];wxRaf=0;wxVis=true;flash=0;
 function wxFxSet(k){if(RMX)return;wxKind=k||'cloud';const W=WC.clientWidth,H=WC.clientHeight,dpr=Math.min(2,devicePixelRatio||1);WC.width=W*dpr;WC.height=H*dpr;wctx.setTransform(dpr,0,0,dpr,0,0);
  const n={rain:45,storm:60,snow:40,night:45,sun:18,cloud:5,fog:6}[wxKind]||16;wxP=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,v:.4+Math.random(),s:Math.random(),p:Math.random()*6.28}));
  if(!wxRaf)wxRaf=requestAnimationFrame(wxDraw)}
@@ -679,7 +681,7 @@ function lockUI(){for(const s of ['#n-compose','#a-compose','#p-up','#r-compose'
 /* ---------- pages qu'on fait glisser (comme un téléphone) ---------- */
 const PG=$('#pager');
 const pagesEl=()=>[...PG.children];
-let curPage='',firstGo=true;
+/* curPage, firstGo : déclarés en haut du fichier */
 const TITLES={home:'Accueil',meteo:'Météo',recettes:'Recettes',courses:'Courses',agenda:'Agenda',notes:'Notes',photos:'Photos'};
 function renderDots(){$('#dots').innerHTML=pagesEl().map(p=>`<button type="button" data-dot="${p.dataset.page}" aria-label="${esc(TITLES[p.dataset.page]||p.dataset.page)}" class="${p.dataset.page===curPage?'on':''}"></button>`).join('')}
 $('#dots').addEventListener('click',e=>{const b=e.target.closest('[data-dot]');if(b)goPage(b.dataset.dot)});
@@ -758,7 +760,7 @@ const KPRIO={urgent:['Urgent','#ff3b5c','<path d="M12 2c1 3.5-1.5 5-1.5 7.5A2.5 
  attendre:['Peut attendre','#5ac8fa','<path d="M7 3h10M7 21h10M8 3c0 4 8 5 8 9s-8 5-8 9M16 3c0 4-8 5-8 9s8 5 8 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>']};
 const kIco=p=>`<svg viewBox="0 0 24 24" class="kico" fill="currentColor" aria-hidden="true">${KPRIO[p][2]}</svg>`;
 let KT=[],kFilter='all',kEdit=null,kPrio='prevoir',kCol='todo',kSaveT=null,kLocalT=0,kDrag=null;
-const kToday=()=>iso(new Date());
+function kToday(){return iso(new Date())}
 function kSave(){kLocalT=Date.now();renderKB();if(!FB_OK)return;clearTimeout(kSaveT);kSaveT=setTimeout(()=>setDoc(doc(db,'masques','taches'),{items:KT,t:kLocalT}).then(()=>status('Publié')).catch(e=>{status('Échec : '+(e.code||'erreur'));if(/permission/.test(e.code||''))toastTop('Enregistrement refusé : les règles Firebase doivent être mises à jour')}),600)}
 if(FB_OK)onSnapshot(doc(db,'masques','taches'),sn=>{if(!sn.exists())return;const d=sn.data();if((kDrag&&kDrag.g)||(d.t||0)<kLocalT)return;KT=Array.isArray(d.items)?d.items:[];renderKB()},()=>{});
 function kDue(t){if(!t.due||t.status==='done')return '';const td=kToday(),cls=t.due<td?'late':t.due===td?'today':'';const d=new Date(t.due+'T12:00');
@@ -854,7 +856,7 @@ $('#kb-board').addEventListener('click',e=>{if(Date.now()-(kDrag?.end||0)<300)re
  PG.addEventListener('touchcancel',reset,{passive:true})}
 
 /* ---------- paramètres cachés (appui long sur l'heure) ---------- */
-let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'51'+' · '+location.host;status(S.canW?'':'');
+let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'52'+' · '+location.host;status(S.canW?'':'');
  fx($('.set-card'),{opacity:[0,1],scale:[.92,1],y:[20,0]},{stiffness:340,damping:24})}
 function closeSettings(then){if(!$('#settings').hidden)ovClose('settings',then);else then&&then()}
 $('#set-x').addEventListener('click',()=>closeSettings());
@@ -886,7 +888,7 @@ $('#fs').addEventListener('click',async()=>{try{document.fullscreenElement?await
 lockUI();rerender();renderWx();
 
 /* ---------- mise à jour automatique : recharge la page quand une nouvelle version est en ligne ---------- */
-{const APPV='51';
+{const APPV='52';
  async function chk(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j.v&&j.v!==APPV&&!editing&&$('#vo').hidden&&!document.querySelector('textarea:focus,input:focus')){location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash)}}catch(e){}}
  setInterval(chk,3*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setTimeout(chk,4000)}
