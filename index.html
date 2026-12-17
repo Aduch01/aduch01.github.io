@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=48">
+<link rel="stylesheet" href="style.css?v=49">
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -271,6 +271,18 @@
 </div>
 <div class="toast glass" id="toast"><span id="toast-t"></span><button id="toast-b" type="button">Annuler</button></div>
 
-<script type="module" src="app.js?v=48"></script>
+<script>
+/* filet de sécurité : si l'app ne démarre pas, on réessaie une fois puis on affiche l'erreur à l'écran */
+(function(){var E=[];window.__E=E;
+addEventListener('error',function(e){var t=e.target;E.push(t&&t!==window&&(t.src||t.href)?'Fichier non chargé : '+(t.src||t.href).split('/').pop():(e.message||'erreur')+' (ligne '+e.lineno+')')},true);
+addEventListener('unhandledrejection',function(e){E.push(String(e.reason&&e.reason.message||e.reason))});
+setTimeout(function(){if(window.__ok)return;var k='tb-retry',n=+(sessionStorage.getItem(k)||0);
+ if(n<1){sessionStorage.setItem(k,n+1);location.replace(location.pathname+'?r='+Date.now()+location.hash);return}
+ var b=document.createElement('div');b.setAttribute('style','position:fixed;inset:auto 12px 12px 12px;z-index:9999;background:#b91c1c;color:#fff;font:15px/1.4 -apple-system,sans-serif;padding:14px 16px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)');
+ b.innerHTML='<b>L\'app n\'a pas pu démarrer.</b><br>'+(E.length?E.slice(0,3).join('<br>'):'Pas de connexion ou chargement trop long.')+'<br><button style="margin-top:8px;padding:8px 14px;border-radius:10px;border:0;font-weight:700" onclick="sessionStorage.removeItem(\'tb-retry\');location.reload()">Réessayer</button>';
+ document.body.appendChild(b)},9000);
+addEventListener('load',function(){setTimeout(function(){if(window.__ok)sessionStorage.removeItem('tb-retry')},9500)});})();
+</script>
+<script type="module" src="app.js?v=49"></script>
 </body>
 </html>
