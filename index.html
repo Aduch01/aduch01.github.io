@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=49">
+<link rel="stylesheet" href="style.css?v=50">
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -283,6 +283,23 @@ setTimeout(function(){if(window.__ok)return;var k='tb-retry',n=+(sessionStorage.
  document.body.appendChild(b)},9000);
 addEventListener('load',function(){setTimeout(function(){if(window.__ok)sessionStorage.removeItem('tb-retry')},9500)});})();
 </script>
-<script type="module" src="app.js?v=49"></script>
+<script>
+/* détecteur de touchers ignorés : si on touche un bouton et que rien ne se passe, une fiche rouge explique pourquoi */
+(function(){var T=null,L=null,miss=0,box=null;
+function nm(e){if(!e||!e.tagName)return'?';var s=e.tagName.toLowerCase();if(e.id)s+='#'+e.id;else if(e.className&&typeof e.className=='string')s+='.'+e.className.trim().split(/\s+/).slice(0,2).join('.');return s}
+var ACT='a,button,input,label,select,textarea,[data-v],[data-wxd],[data-wxh],[data-tm],[data-sv],[data-p],[data-idi],[role=button],.rcard,.id-card,.app-ic,.dial,#dial';
+document.addEventListener('touchstart',function(e){var t=e.touches[0];T=L={x:t.clientX,y:t.clientY,t:Date.now(),el:e.target,pd:false,pdown:false,click:false}},{capture:true,passive:true});
+document.addEventListener('pointerdown',function(){if(T)T.pdown=true},true);
+document.addEventListener('click',function(){if(L)L.click=true},true);
+document.addEventListener('touchend',function(e){if(!T)return;var c=e.changedTouches[0],k=T;k.pd=e.defaultPrevented;T=null;
+ if(Math.hypot(c.clientX-k.x,c.clientY-k.y)>12||Date.now()-k.t>600)return;var act=k.el&&k.el.closest&&k.el.closest(ACT);if(!act){var u=(document.elementsFromPoint?document.elementsFromPoint(c.clientX,c.clientY):[]).find(function(x){return x.closest&&x.closest(ACT)});act=u&&u.closest(ACT);k.cov=k.el}if(!act)return;
+ setTimeout(function(){if(k.click)return;miss++;show(k,act,c)},700)},{capture:true,passive:true});
+function show(k,act,c){var top=document.elementFromPoint(c.clientX,c.clientY),st={};try{st=window.__st?window.__st():{'app':'pas démarrée'}}catch(_){}
+ if(!box){box=document.createElement('div');box.setAttribute('style','position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;background:#b91c1c;color:#fff;font:13px/1.35 -apple-system,sans-serif;padding:12px 14px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);max-height:45vh;overflow:auto');document.body.appendChild(box)}
+ box.innerHTML='<b>Toucher ignoré ('+miss+') — fais une capture et envoie-la à Claude</b><br>Touché : '+nm(act)+'<br>Élément au-dessus : '+nm(k.cov||top)+((k.cov||!(top&&act.contains(top)))?' ⚠️ (il bloque)':' (ok)')+'<br>pointerdown : '+(k.pdown?'oui':'NON')+' · annulé : '+(k.pd?'OUI':'non')+'<br>État : '+JSON.stringify(st)+'<br>Erreurs : '+((window.__E||[]).slice(-3).join(' | ')||'aucune')+'<br>v50 · '+(navigator.standalone?'icône':'safari')+' · '+(navigator.userAgent.match(/OS [\d_]+/)||[''])[0]+'<br><button style="margin-top:6px;padding:6px 12px;border:0;border-radius:8px;font-weight:700">Fermer</button>';
+ box.querySelector('button').onclick=function(){box.remove();box=null}}
+})();
+</script>
+<script type="module" src="app.js?v=50"></script>
 </body>
 </html>
