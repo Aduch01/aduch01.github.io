@@ -722,3 +722,62 @@ html,body{overscroll-behavior:none}
 #rp-find::placeholder{color:rgba(255,255,255,.5)}
 .rp-pick{z-index:300}
 .rp-x{flex:none;width:44px;height:44px;border-radius:99px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:18px;display:grid;place-items:center;cursor:pointer}
+/* ====== Radio à l'ancienne ====== */
+.rd-box{position:relative;max-width:980px;margin:0 auto;padding:18px;border-radius:30px;color:#3a2410;
+ background:repeating-linear-gradient(97deg,rgba(0,0,0,.07) 0 2px,transparent 2px 7px),repeating-linear-gradient(93deg,rgba(255,255,255,.05) 0 1px,transparent 1px 13px),linear-gradient(160deg,#a8622d,#7a3f17 45%,#5a2b0e);
+ box-shadow:inset 0 2px 0 rgba(255,220,180,.35),inset 0 -6px 14px rgba(0,0,0,.45),0 30px 60px -25px rgba(0,0,0,.85);border:2px solid #3b1c06}
+.rd-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.rd-brand{font:italic 800 24px/1 Georgia,serif;color:#f4d9a6;text-shadow:0 1px 0 #3b1c06,0 0 12px rgba(255,200,120,.25);letter-spacing:.02em}
+.rd-brand span{color:#ffb347;margin:0 2px}.rd-brand small{font:700 10px/1 Inter,sans-serif;letter-spacing:.2em;text-transform:uppercase;margin-left:8px;opacity:.75;font-style:normal}
+.rd-eye{--k:0;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#0b1a0d 30%,#1b3a1f 70%,#0a140b);border:3px solid #2b1505;box-shadow:inset 0 0 10px #000,0 2px 0 rgba(255,220,180,.25);position:relative;overflow:hidden}
+.rd-eye i{position:absolute;inset:5px;border-radius:50%;background:conic-gradient(from 0deg,#5dff8a calc((1 - var(--k))*0deg + var(--k)*170deg),transparent 0 calc(360deg - (var(--k)*170deg)),#5dff8a 0);opacity:calc(.25 + var(--k)*.75);filter:blur(1px);transition:opacity .2s}
+.rd-box:not(.on) .rd-eye i{opacity:.08}
+.rd-dial{position:relative;height:118px;border-radius:16px;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+ background:linear-gradient(180deg,#2b1806,#1a0e03);border:3px solid #2b1505;box-shadow:inset 0 4px 16px rgba(0,0,0,.8),0 2px 0 rgba(255,220,180,.25)}
+.rd-box.on .rd-dial{background:radial-gradient(120% 140% at 50% 50%,#ffd98a 0%,#f0b04c 55%,#a8641c 100%)}
+.rd-dial:active{cursor:grabbing}
+.rd-scale{position:absolute;top:0;bottom:0;left:0;will-change:transform}
+.rd-scale i{position:absolute;top:50%;width:1px;height:8px;margin-top:-4px;background:#3b1c06;opacity:.55}
+.rd-scale i.m{height:14px;margin-top:-7px;opacity:.8}.rd-scale i.M{height:24px;margin-top:-12px;width:2px;opacity:1}
+.rd-scale b{position:absolute;top:50%;margin-top:14px;transform:translateX(-50%);font:700 13px/1 Georgia,serif;color:#3b1c06}
+.rd-st{position:absolute;transform:translateX(-50%);padding:2px 6px;border:0;border-radius:6px;background:none;font:700 11.5px/1.1 Inter,sans-serif;color:#4a2508;white-space:nowrap;cursor:pointer}
+.rd-st.up{top:8px}.rd-st.dn{bottom:8px}
+.rd-st::after{content:"";position:absolute;left:50%;width:1px;height:10px;background:currentColor;opacity:.5}
+.rd-st.up::after{top:100%}.rd-st.dn::after{bottom:100%}
+.rd-box:not(.on) .rd-scale{opacity:.35}
+.rd-needle{position:absolute;left:50%;top:4px;bottom:4px;width:3px;margin-left:-1.5px;background:linear-gradient(#ff3b2f,#b30000);border-radius:2px;box-shadow:0 0 8px rgba(255,40,20,.8);pointer-events:none}
+.rd-glass{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.28),transparent 40%,transparent 70%,rgba(0,0,0,.25)),linear-gradient(90deg,rgba(0,0,0,.45),transparent 18%,transparent 82%,rgba(0,0,0,.45))}
+.rd-mid{display:grid;grid-template-columns:1fr 1.3fr auto;gap:16px;align-items:center;margin-top:16px}
+.rd-grille{align-self:stretch;min-height:170px;border-radius:18px;border:3px solid #2b1505;background:radial-gradient(circle at 3px 3px,#1c0c02 1.6px,transparent 2px) 0 0/8px 8px,linear-gradient(135deg,#c9a97a,#8f6b3f);box-shadow:inset 0 0 22px rgba(0,0,0,.55)}
+.rd-panel{padding:14px 16px;border-radius:18px;background:#1a0e04;border:3px solid #2b1505;box-shadow:inset 0 0 18px #000;color:#ffcf73}
+.rd-freq{display:flex;align-items:baseline;gap:6px}.rd-freq b{font:700 46px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;text-shadow:0 0 14px rgba(255,170,40,.7)}.rd-freq span{font-weight:800;opacity:.7}
+.rd-box:not(.on) .rd-panel{color:#5a3d1c}.rd-box:not(.on) .rd-freq b{text-shadow:none}
+.rd-name{font:800 22px/1.2 Inter,sans-serif;margin-top:4px;min-height:27px}.rd-state{font-size:13px;opacity:.8;min-height:18px}
+.rd-ctrls{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.rd-power{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid #3b1c06;background:linear-gradient(#f3e2c2,#cfae7d);color:#3b1c06;font:800 15px Inter,sans-serif;cursor:pointer;box-shadow:0 3px 0 #3b1c06}
+.rd-power:active{transform:translateY(2px);box-shadow:0 1px 0 #3b1c06}
+.rd-led{width:12px;height:12px;border-radius:50%;background:#5a1a10;box-shadow:inset 0 1px 2px #000}.rd-box.on .rd-led{background:#ff3b2f;box-shadow:0 0 10px #ff3b2f}
+.rd-seek{min-width:48px;min-height:44px;border-radius:12px;border:2px solid #3b1c06;background:linear-gradient(#f3e2c2,#cfae7d);color:#3b1c06;font-size:18px;cursor:pointer;box-shadow:0 3px 0 #3b1c06}
+.rd-seek:active{transform:translateY(2px);box-shadow:0 1px 0 #3b1c06}
+.rd-knobs{display:grid;justify-items:center;gap:4px}.rd-knobs small{font:800 10px Inter,sans-serif;letter-spacing:.15em;text-transform:uppercase;color:#f4d9a6;margin-bottom:8px}
+.rd-knob{--a:0deg;position:relative;border-radius:50%;cursor:grab;touch-action:none;background:conic-gradient(from 0deg,#e9d3ad,#a97c45,#e9d3ad,#8a5f2e,#e9d3ad,#a97c45,#e9d3ad);box-shadow:0 8px 16px rgba(0,0,0,.55),inset 0 2px 3px rgba(255,255,255,.6),inset 0 -4px 6px rgba(0,0,0,.4);rotate:var(--a);transition:rotate .08s}
+.rd-knob.big{width:118px;height:118px}.rd-knob.small{width:70px;height:70px}
+.rd-knob::before{content:"";position:absolute;inset:14%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f7e7c8,#b98d55 70%,#7d5428);box-shadow:inset 0 -3px 6px rgba(0,0,0,.35)}
+.rd-knob i{position:absolute;left:50%;top:9%;width:6px;height:22%;margin-left:-3px;border-radius:3px;background:#3b1c06}
+.rd-knob.turn{cursor:grabbing;transition:none}
+.rd-presets{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:16px}
+.rd-pre{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:12px;border:2px solid #3b1c06;background:linear-gradient(#f6ead2,#d6b88a);color:#3b1c06;cursor:pointer;box-shadow:0 4px 0 #3b1c06;font-family:Inter,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.rd-pre small{font-weight:800;font-size:11px;opacity:.6}.rd-pre b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.rd-pre.on,.rd-pre:active{transform:translateY(3px);box-shadow:0 1px 0 #3b1c06;background:linear-gradient(#ffd98a,#e8a94a)}
+.rd-tip{margin:14px 4px 0;font-size:13px;color:#f4d9a6;opacity:.85}
+@media(max-width:760px){.rd-mid{grid-template-columns:1fr auto}.rd-grille{display:none}.rd-knob.big{width:96px;height:96px}.rd-freq b{font-size:38px}.rd-presets{grid-template-columns:repeat(3,1fr)}.rd-box{padding:14px}}
+/* mini-lecteur quand la radio joue ailleurs */
+.rd-mini{position:fixed;left:12px;bottom:max(18px,env(safe-area-inset-bottom));z-index:14;display:flex;align-items:center;gap:4px;padding:5px;border-radius:999px;background:linear-gradient(135deg,#a8622d,#5a2b0e);border:1px solid rgba(255,220,180,.4);box-shadow:0 12px 26px -10px rgba(0,0,0,.7)}
+.rd-mgo{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border:0;background:none;color:#ffe2b0;font:800 14px Inter,sans-serif;cursor:pointer}
+.rd-mx{width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.3);color:#ffe2b0;font-size:13px;cursor:pointer}
+.rd-eq{display:flex;align-items:flex-end;gap:2px;height:14px}.rd-eq i{width:3px;background:#ffcf73;border-radius:1px;animation:rdeq .9s ease-in-out infinite alternate}
+.rd-eq i:nth-child(2){animation-delay:-.3s}.rd-eq i:nth-child(3){animation-delay:-.6s}
+@keyframes rdeq{from{height:3px}to{height:14px}}
+.rd-dial{height:142px}.rd-st.dn{bottom:6px}.rd-scale b{margin-top:16px}
+.rd-ctrls{flex-wrap:nowrap}.rd-power{flex:1;justify-content:center;padding:0 10px}
+@media(max-width:760px){.rd-seek{min-width:42px}}

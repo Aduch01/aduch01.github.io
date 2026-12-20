@@ -3,7 +3,7 @@
 import {initializeApp} from './lib/firebase-app.js';
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from './lib/firebase-firestore.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from './lib/firebase-auth.js';
-import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=54';
+import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=55';
 
 /* état partagé déclaré en premier : évite les erreurs « before initialization » au démarrage */
 var curPage='',firstGo=true,wxKind='',wxP=[],wxRaf=0,wxVis=true,flash=0;
@@ -497,10 +497,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tomenu]');
 var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var MO=null;
 function fxBadge(t,ok){const b=$('#fxinfo');if(b){b.textContent=t;b.classList.toggle('ok',!!ok)}}
-fxBadge(RM?'Version 54 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 54 · chargement des animations…');
+fxBadge(RM?'Version 55 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 55 · chargement des animations…');
 if(!RM){const sc=document.createElement('script');sc.src='lib/motion.js';sc.async=true;
- sc.onerror=()=>fxBadge('Version 54 · animations non chargées (connexion ?)');
- sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 54 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 54 · animations non chargées')};document.head.appendChild(sc)}
+ sc.onerror=()=>fxBadge('Version 55 · animations non chargées (connexion ?)');
+ sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 55 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 55 · animations non chargées')};document.head.appendChild(sc)}
 const SPR={type:'spring',stiffness:420,damping:28};
 function fx(el,kf,o){if(!MO||!el)return null;try{return MO.animate(el,kf,{type:'spring',stiffness:420,damping:28,...o})}catch(e){return null}}
 function fxView(v){if(!MO||!v)return;
@@ -687,6 +687,7 @@ const owner=()=>{if(S.canW)return true;say('Seul le propriétaire connecté peut
 function handle(raw){const t=N(raw);let m;
  if(/\b(desactive|coupe|arrete|eteins)\b.*\b(ok|okay)\s*(duch|douche|dutch)/.test(t)){OKD=false;try{localStorage.setItem('okduch','0')}catch(e){}wakeStop();say('Ok Duch est désactivé. Le bouton micro reste disponible.');setTimeout(voClose,2500);return}
  if(/^(aide|help|que sais-tu faire|qu'est-ce que tu sais faire|commandes?)\b/.test(t)){$('#vo-help').hidden=false;say('Voici ce que tu peux me demander.');return}
+ if(/\b(radio|mets|ecouter|ecoute)\b/.test(t)&&(/\bradio\b/.test(t)||ST.some(x=>t.includes(N(x.n).replace(/[^a-z0-9 ]/g,'').trim())))){if(/\b(eteins|arrete|coupe|stop)\b/.test(t)){power(false);say('Radio éteinte.');setTimeout(voClose,1200);return}const n=rdVoice(t);say(n?'Voici '+n+'.':'Voici la radio.');setTimeout(voClose,1500);return}
  if(/\b(qu.?est.?ce qu.?on mange|on mange quoi|au menu|menu)\b/.test(t)){const dm=/demain/.test(t)?1:0,x=new Date();x.setDate(x.getDate()+dm);const k=iso(x),sl=/midi/.test(t)?'midi':'soir',v=rpGet(k,sl);
   nav('repas');say(v?`${dm?'Demain':'Aujourd\'hui'} ${sl==='midi'?'midi':'soir'}, c'est ${mealLabel(v)}.`:`Rien de prévu pour ${dm?'demain':'ce'} ${sl}. Touche une case pour choisir.`);setTimeout(voClose,2600);return}
  if(/^(ferme|stop|annule|merci|rien)\b/.test(t)){say('D\'accord.');setTimeout(voClose,900);return}
@@ -741,10 +742,10 @@ function lockUI(){for(const s of ['#n-compose','#a-compose','#p-up','#r-compose'
 const PG=$('#pager');
 const pagesEl=()=>[...PG.children];
 /* curPage, firstGo : déclarés en haut du fichier */
-const TITLES={home:'Accueil',meteo:'Météo',recettes:'Recettes',repas:'Repas',courses:'Courses',agenda:'Agenda',notes:'Notes',photos:'Photos'};
+const TITLES={home:'Accueil',meteo:'Météo',recettes:'Recettes',repas:'Repas',radio:'Radio',courses:'Courses',agenda:'Agenda',notes:'Notes',photos:'Photos'};
 function renderDots(){$('#dots').innerHTML=pagesEl().map(p=>`<button type="button" data-dot="${p.dataset.page}" aria-label="${esc(TITLES[p.dataset.page]||p.dataset.page)}" class="${p.dataset.page===curPage?'on':''}"></button>`).join('')}
 $('#dots').addEventListener('click',e=>{const b=e.target.closest('[data-dot]');if(b)goPage(b.dataset.dot)});
-function setActive(k,noUrl){if(k===curPage)return;curPage=k;const hb=$('#homebtn');if(hb)hb.hidden=k==='home';if(k==='home'&&typeof wxDraw==='function'&&!wxRaf&&wxKind)wxRaf=requestAnimationFrame(wxDraw);renderDots();if(k==='courses')$('#cs-fab').hidden=!(Object.keys(CS.sel).length&&innerWidth<900);if(k==='agenda'&&calDay!==TODAY())renderCal();
+function setActive(k,noUrl){if(k===curPage)return;curPage=k;if(typeof mix==='function')setTimeout(mix,0);if(k==='radio'&&typeof setF==='function')setTimeout(()=>setF(RD.f),30);const hb=$('#homebtn');if(hb)hb.hidden=k==='home';if(k==='home'&&typeof wxDraw==='function'&&!wxRaf&&wxKind)wxRaf=requestAnimationFrame(wxDraw);renderDots();if(k==='courses')$('#cs-fab').hidden=!(Object.keys(CS.sel).length&&innerWidth<900);if(k==='agenda'&&calDay!==TODAY())renderCal();
  if(!noUrl)syncUrl(k)}
 /* historique : le bouton/geste « retour » de la tablette ou du téléphone ramène à l'accueil, ferme une recette ou une fenêtre */
 const urlFor=h=>h&&h!=='home'?'#'+h:location.pathname+location.search;
@@ -915,7 +916,7 @@ $('#kb-board').addEventListener('click',e=>{if(Date.now()-(kDrag?.end||0)<300)re
  PG.addEventListener('touchcancel',reset,{passive:true})}
 
 /* ---------- paramètres cachés (appui long sur l'heure) ---------- */
-let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'54'+' · '+location.host;status(S.canW?'':'');
+let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'55'+' · '+location.host;status(S.canW?'':'');
  fx($('.set-card'),{opacity:[0,1],scale:[.92,1],y:[20,0]},{stiffness:340,damping:24})}
 function closeSettings(then){if(!$('#settings').hidden)ovClose('settings',then);else then&&then()}
 $('#set-x').addEventListener('click',()=>closeSettings());
@@ -947,9 +948,94 @@ $('#fs').addEventListener('click',async()=>{try{document.fullscreenElement?await
 lockUI();rerender();renderWx();
 
 /* ---------- mise à jour automatique : recharge la page quand une nouvelle version est en ligne ---------- */
-{const APPV='54';
+{const APPV='55';
  async function chk(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j.v&&j.v!==APPV&&!editing&&$('#vo').hidden&&!document.querySelector('textarea:focus,input:focus')){location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash)}}catch(e){}}
  setInterval(chk,3*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setTimeout(chk,4000)}
+/* ================= RADIO (poste à l'ancienne) ================= */
+const RF='https://icecast.radiofrance.fr/';
+const ST=[[87.8,'France Inter',RF+'franceinter-midfi.mp3?id=radiofrance'],[89.9,'TSF Jazz','https://tsfjazz.ice.infomaniak.ch/tsfjazz-high.mp3'],[90.4,'Nostalgie','https://scdn.nrjaudio.fm/adwz2/fr/30601/mp3_128.mp3'],
+ [91.3,'Chérie FM','https://scdn.nrjaudio.fm/adwz2/fr/30201/mp3_128.mp3'],[91.7,'France Musique',RF+'francemusique-midfi.mp3?id=radiofrance'],[92.1,'Mouv\'',RF+'mouv-midfi.mp3?id=radiofrance'],[93.5,'France Culture',RF+'franceculture-midfi.mp3?id=radiofrance'],
+ [96.0,'Skyrock','https://icecast.skyrock.net/s/natio_mp3_128k'],[96.4,'BFM Business','https://audio.bfmtv.com/bfmbusiness_128.mp3'],[97.4,'Rire & Chansons','https://scdn.nrjaudio.fm/adwz2/fr/30401/mp3_128.mp3'],[98.2,'Radio FG','https://radiofg.impek.com/fg'],
+ [99.0,'Latina','https://start-latina.ice.infomaniak.ch/start-latina-high.mp3'],[100.3,'NRJ','https://scdn.nrjaudio.fm/adwz2/fr/30001/mp3_128.mp3'],[101.1,'Radio Classique','https://radioclassique.ice.infomaniak.ch/radioclassique-high.mp3'],
+ [101.5,'Radio Nova','https://novazz.ice.infomaniak.ch/novazz-128.mp3'],[101.9,'Fun Radio','https://streamer-03.rtl.fr/fun-1-44-128'],[102.3,'Oui FM','https://ouifm.ice.infomaniak.ch/ouifm-high.mp3'],[103.1,'RMC','https://audio.bfmtv.com/rmcradio_128.mp3'],
+ [103.5,'Europe 2','https://europe2.lmn.fm/europe2.mp3'],[103.9,'RFM','https://rfm.lmn.fm/rfm.mp3'],[104.3,'RTL','https://streamer-03.rtl.fr/rtl-1-44-128'],[104.7,'Europe 1','https://europe1.lmn.fm/europe1.mp3'],
+ [105.1,'FIP',RF+'fip-midfi.mp3?id=radiofrance'],[105.5,'franceinfo',RF+'franceinfo-midfi.mp3?id=radiofrance'],[105.9,'RTL2','https://streamer-03.rtl.fr/rtl2-1-44-128']].map(([f,n,u])=>({f,n,u}));
+const FMIN=87.5,FMAX=108,PXM=120;
+let RD={on:false,f:87.8,vol:.8,st:null,want:null,ctx:null,ng:null,live:false};
+try{const j=JSON.parse(localStorage.getItem('radio-v1')||'null');if(j){RD.f=+j.f||87.8;RD.vol=j.vol??.8}}catch(e){}
+let RPRE=[87.8,104.3,100.3,105.1,103.1,90.4];try{const j=JSON.parse(localStorage.getItem('radio-pre')||'null');if(Array.isArray(j)&&j.length===6)RPRE=j}catch(e){}
+const RA=new Audio();RA.preload='none';RA.crossOrigin=null;
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const rdSave=()=>{try{localStorage.setItem('radio-v1',JSON.stringify({f:RD.f,vol:RD.vol}))}catch(e){}};
+function nearest(f){let b=null,d=9;for(const s of ST){const x=Math.abs(s.f-f);if(x<d){d=x;b=s}}return [b,d]}
+const strength=d=>d<=.08?1:d>=.3?0:1-(d-.08)/.22;
+/* échelle du cadran */
+(function(){const S=$('#rd-scale');if(!S)return;let h='';
+ for(let f=FMIN*10;f<=FMAX*10;f+=1){const x=(f/10-FMIN)*PXM,maj=f%10===0,mid=f%5===0;h+=`<i class="${maj?'M':mid?'m':''}" style="left:${x}px"></i>`;if(maj)h+=`<b style="left:${x}px">${f/10}</b>`}
+ ST.forEach((s,i)=>{h+=`<button type="button" class="rd-st ${i%2?'dn':'up'}" style="left:${(s.f-FMIN)*PXM}px" data-rdf="${s.f}">${esc(s.n)}</button>`});
+ S.style.width=((FMAX-FMIN)*PXM)+'px';S.innerHTML=h})();
+function noiseInit(){if(RD.ctx)return;try{const C=new (window.AudioContext||window.webkitAudioContext)(),len=C.sampleRate*2,b=C.createBuffer(1,len,C.sampleRate),d=b.getChannelData(0);
+ let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+.04*w)/1.04;d[i]=w*.55+last*2.2*(Math.random()<.002?3:1)}
+ const src=C.createBufferSource();src.buffer=b;src.loop=true;const bp=C.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2400;bp.Q.value=.6;const g=C.createGain();g.gain.value=0;src.connect(bp).connect(g).connect(C.destination);src.start();RD.ctx=C;RD.ng=g}catch(e){}}
+function mix(){const [s,d]=nearest(RD.f),k=RD.on?strength(d):0,tuned=k>0&&RD.st===s&&RD.live;
+ if(RD.ng){const nz=RD.on?(tuned?(1-k)*.5:(k>0?.25:.55))*RD.vol*.45:0;RD.ng.gain.setTargetAtTime(nz,RD.ctx.currentTime,.05)}
+ if(IOS)RA.muted=!(tuned&&k>.45);else RA.volume=Math.max(0,Math.min(1,tuned?k*RD.vol:0));
+ const eye=$('#rd-eye');if(eye)eye.style.setProperty('--k',tuned?k:k*.25);
+ $('#rd-f').textContent=RD.f.toFixed(1);$('#rd-name').textContent=!RD.on?'Éteinte':k>0?s.n:'· · ·';
+ $('#rd-state').textContent=!RD.on?'Allume le poste, puis tourne le bouton':k===0?'Recherche… tourne le bouton':RD.st!==s||!RD.live?(RD.err===s?'Pas de signal pour cette station':'Accord en cours…'):k<1?'Affine le réglage…':'♪ En direct';
+ const m=$('#rd-mini');if(m){m.hidden=!(RD.on&&tuned&&curPage!=='radio');$('#rd-mname').textContent=s?s.n:'Radio'}
+ document.querySelectorAll('.rd-pre').forEach(b=>b.classList.toggle('on',RD.on&&Math.abs(+b.dataset.pf-RD.f)<.06))}
+let tuneT;
+function setF(f,anim){f=Math.round(Math.max(FMIN,Math.min(FMAX,f))*20)/20;RD.f=f;const S=$('#rd-scale'),D=$('#rd-dial');
+ if(S&&D){S.style.transition=anim?'transform .6s cubic-bezier(.2,.8,.2,1)':'none';S.style.transform=`translateX(${D.clientWidth/2-(f-FMIN)*PXM}px)`}
+ const K=$('#rd-knob');if(K)K.style.setProperty('--a',((f-FMIN)*90)+'deg');mix();rdSave();clearTimeout(tuneT);tuneT=setTimeout(tune,anim?650:350)}
+async function rbFind(name){/* secours : annuaire public radio-browser pour retrouver l'adresse actuelle du flux */
+ for(const h of ['de1','nl1','at1']){try{const r=await fetch(`https://${h}.api.radio-browser.info/json/stations/search?name=${encodeURIComponent(name)}&countrycode=FR&hidebroken=true&order=clickcount&reverse=true&limit=8`);if(!r.ok)continue;
+  const L=await r.json();const x=L.find(s=>/^https:/.test(s.url_resolved)&&/mp3|aac/i.test(s.codec));if(x)return x.url_resolved}catch(e){}}return null}
+async function tune(){if(!RD.on)return;const [s,d]=nearest(RD.f);if(strength(d)===0||RD.st===s)return;RD.st=s;RD.live=false;RD.err=null;mix();
+ const tryUrl=u=>new Promise(res=>{let done=false;const fin=ok=>{if(done)return;done=true;RA.removeEventListener('playing',ok1);RA.removeEventListener('error',ko);clearTimeout(t);res(ok)};const ok1=()=>fin(true),ko=()=>fin(false),t=setTimeout(()=>fin(false),9000);
+  RA.addEventListener('playing',ok1);RA.addEventListener('error',ko);RA.src=u;RA.play().catch(()=>fin(false))});
+ let ok=await tryUrl(s.alt||s.u);if(RD.st!==s)return;
+ if(!ok){const u=await rbFind(s.n.replace('&','et'));if(RD.st!==s)return;if(u){s.alt=u;ok=await tryUrl(u)}}
+ if(RD.st!==s)return;RD.live=ok;if(!ok){RD.err=s;RA.removeAttribute('src');RA.load()}
+ if(ok&&'mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:s.n,artist:s.f.toFixed(1)+' MHz · En direct',album:'Le Tableau'})}catch(e){}
+ mix()}
+function power(on){RD.on=on;const P=$('#rd-power');P.setAttribute('aria-pressed',on);P.lastChild.textContent=on?'Éteindre':'Allumer';$('#rd-box').classList.toggle('on',on);
+ if(on){noiseInit();if(RD.ctx&&RD.ctx.state==='suspended')RD.ctx.resume();/* débloque le son sur iPhone pendant le toucher */RD.st=null;const [s0,d0]=nearest(RD.f);if(strength(d0)>0){setF(RD.f);clearTimeout(tuneT);tune()}else{RA.src='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';RA.play().catch(()=>{});setF(RD.f)}}
+ else{RA.pause();RA.removeAttribute('src');RA.load();RD.st=null;RD.live=false;if(RD.ng)RD.ng.gain.setTargetAtTime(0,RD.ctx.currentTime,.05)}
+ mix()}
+$('#rd-power').addEventListener('click',()=>power(!RD.on));
+$('#rd-mx').addEventListener('click',()=>power(false));$('#rd-mgo').addEventListener('click',()=>nav('radio'));
+RA.addEventListener('pause',()=>{if(RD.on&&RD.live&&!RA.src.startsWith('data:'))setTimeout(()=>{if(RD.on&&RA.paused&&RD.live)RA.play().catch(()=>{})},400)});
+const seek=dir=>{const L=dir>0?ST.filter(s=>s.f>RD.f+.06):ST.filter(s=>s.f<RD.f-.06).reverse();const t=L[0]||(dir>0?ST[0]:ST[ST.length-1]);if(!RD.on)power(true);setF(t.f,true)};
+$('#rd-up').addEventListener('click',()=>seek(1));$('#rd-down').addEventListener('click',()=>seek(-1));
+/* glisser le cadran (avec élan) */
+{const D=$('#rd-dial');let x0=null,f0=0,v=0,lt=0,lx=0,raf=0,moved=false;
+ D.addEventListener('pointerdown',e=>{cancelAnimationFrame(raf);x0=e.clientX;f0=RD.f;lx=x0;lt=performance.now();v=0;moved=false;D.setPointerCapture(e.pointerId)});
+ D.addEventListener('pointermove',e=>{if(x0==null)return;const dx=e.clientX-x0;if(Math.abs(dx)>4)moved=true;const t=performance.now();v=(e.clientX-lx)/Math.max(1,t-lt);lx=e.clientX;lt=t;setF(f0-dx/PXM)});
+ const up=e=>{if(x0==null)return;x0=null;if(!moved){const b=e.target.closest&&e.target.closest('[data-rdf]');if(b){if(!RD.on)power(true);setF(+b.dataset.rdf,true)}return}
+  let vel=-v/PXM*16;const step=()=>{if(Math.abs(vel)<.002)return;setF(RD.f+vel);vel*=.92;raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};
+ D.addEventListener('pointerup',up);D.addEventListener('pointercancel',()=>{x0=null});
+ D.addEventListener('wheel',e=>{e.preventDefault();setF(RD.f+(e.deltaY>0?.1:-.1))},{passive:false})}
+/* boutons rotatifs */
+function knob(el,get,set,perTurn){let a0=null,v0=0;const ang=e=>{const r=el.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))};
+ el.addEventListener('pointerdown',e=>{e.preventDefault();a0=ang(e);v0=get();el.setPointerCapture(e.pointerId);el.classList.add('turn')});
+ el.addEventListener('pointermove',e=>{if(a0==null)return;let da=ang(e)-a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;a0=ang(e);v0+=da/(2*Math.PI)*perTurn;set(v0)});
+ const end=()=>{a0=null;el.classList.remove('turn')};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+ el.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){set(get()+perTurn/40);e.preventDefault()}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){set(get()-perTurn/40);e.preventDefault()}})}
+knob($('#rd-knob'),()=>RD.f,f=>{if(!RD.on)power(true);setF(f)},4);
+function setVol(v){RD.vol=Math.max(0,Math.min(1,v));$('#rd-vol').style.setProperty('--a',(RD.vol*270-135)+'deg');mix();rdSave()}
+knob($('#rd-vol'),()=>RD.vol,setVol,1.4);
+/* présélections : toucher = station, appui long = mémoriser */
+function renderPre(){$('#rd-presets').innerHTML=RPRE.map((f,i)=>{const [s,d]=nearest(f);return `<button type="button" class="rd-pre" data-pi="${i}" data-pf="${f}"><small>${i+1}</small><b>${esc(d<.1?s.n:f.toFixed(1))}</b></button>`}).join('');mix()}
+{let lp=null,fired=false;const P=$('#rd-presets');
+ P.addEventListener('pointerdown',e=>{const b=e.target.closest('.rd-pre');if(!b)return;fired=false;lp=setTimeout(()=>{fired=true;RPRE[+b.dataset.pi]=RD.f;try{localStorage.setItem('radio-pre',JSON.stringify(RPRE))}catch(_){}renderPre();if(navigator.vibrate)navigator.vibrate(30);toastTop('Touche '+(+b.dataset.pi+1)+' : '+RD.f.toFixed(1)+' mémorisée',true)},650)});
+ ['pointerup','pointercancel','pointerleave'].forEach(t=>P.addEventListener(t,()=>clearTimeout(lp)));
+ P.addEventListener('click',e=>{const b=e.target.closest('.rd-pre');if(!b||fired)return;if(!RD.on)power(true);setF(+b.dataset.pf,true)})}
+renderPre();setVol(RD.vol);setF(RD.f);
+addEventListener('resize',()=>setF(RD.f));
+function rdVoice(t){const s=ST.find(x=>t.includes(N(x.n).replace(/[^a-z0-9 ]/g,'').trim()));nav('radio');if(!RD.on)power(true);if(s){setF(s.f,true);return s.n}return null}
+
 window.__st=()=>({page:curPage,org:editing,okd:OKD,micOn:wOn,vo:!$('#vo').hidden,recette:!!SHEET,param:!$('#settings').hidden});
-window.__V='54';window.__ok=true;
+window.__V='55';window.__ok=true;
