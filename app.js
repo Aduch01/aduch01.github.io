@@ -3,7 +3,7 @@
 import {initializeApp} from './lib/firebase-app.js';
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from './lib/firebase-firestore.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from './lib/firebase-auth.js';
-import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=80';
+import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=81';
 
 /* état partagé déclaré en premier : évite les erreurs « before initialization » au démarrage */
 var curPage='',firstGo=true,wxKind='',wxP=[],wxRaf=0,wxVis=true,flash=0;
@@ -153,7 +153,7 @@ function renderWxD(){const E=$('#h-wxd'),w=D.wx;if(!E)return;if(!w?.jours?.lengt
  const st=sel?[['💨','Vent',d.vent+' km/h '+d.dir],['☔','Pluie',d.pluie+' %'],['🌧️','Cumul',d.mm+' mm'],['🕶️','UV max',d.uv??'—'],['🌅','Lever',d.lever],['🌇','Coucher',d.coucher],['🔺','Max',d.max+'°'],['🔻','Min',d.min+'°']]
   :[['🌡️','Ressenti',w.ressenti+'°'],['💨','Vent',(w.ventNow??d.vent)+' km/h '+(w.dirNow||d.dir)],['🌬️','Rafales',(w.rafNow||'—')+' km/h'],['💧','Humidité',w.hum+' %'],['☔','Pluie',d.pluie+' % · '+d.mm+' mm'],['🕶️','UV max',d.uv??'—'],['🌅','Lever',d.lever],['🌇','Coucher',d.coucher]];
  const hAll=(w.hAll||[]).filter(x=>x.d===d.date),step=innerWidth<600?3:2;
- const hrs=sel?(hAll.length?hAll.filter(x=>+x.h%step===0&&+x.h>=(innerWidth<600?0:0)):[]).slice(0,innerWidth<600?8:12):(w.heures||[]).slice(0,innerWidth<600?8:12),n=hrs.length;
+ const nH=innerWidth<600?6:innerWidth<1300?6:8,hrs=sel?(hAll.length?hAll.filter(x=>+x.h%3===0):[]).slice(0,8).slice(0,nH):(w.heures||[]).filter((x,i)=>i%2===0).slice(0,nH),n=hrs.length;
  let curve='';if(n>1){const ts=hrs.map(x=>x.t),lo=Math.min(...ts),hi=Math.max(...ts),rg=Math.max(1,hi-lo),P=hrs.map((x,i)=>[(i+.5)*100/n,26-(x.t-lo)/rg*20]);
   curve=`<svg class="wxd-curve" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="wxdg" x1="0" y1="0" x2="1" y2="0">${hrs.map((x,i)=>`<stop offset="${(i+.5)/n}" stop-color="${tCol(x.t)}"/>`).join('')}</linearGradient><linearGradient id="wxdf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
    <path d="M${P[0][0]} 32 ${P.map(p=>'L'+p[0].toFixed(2)+' '+p[1].toFixed(2)).join(' ')} L${P[n-1][0]} 32Z" fill="url(#wxdf)"/><polyline points="${P.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(' ')}" fill="none" stroke="url(#wxdg)" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
@@ -530,10 +530,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tomenu]');
 var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var MO=null;
 function fxBadge(t,ok){const b=$('#fxinfo');if(b){b.textContent=t;b.classList.toggle('ok',!!ok)}}
-fxBadge(RM?'Version 80 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 80 · chargement des animations…');
+fxBadge(RM?'Version 81 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 81 · chargement des animations…');
 if(!RM){const sc=document.createElement('script');sc.src='lib/motion.js';sc.async=true;
- sc.onerror=()=>fxBadge('Version 80 · animations non chargées (connexion ?)');
- sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 80 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 80 · animations non chargées')};document.head.appendChild(sc)}
+ sc.onerror=()=>fxBadge('Version 81 · animations non chargées (connexion ?)');
+ sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 81 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 81 · animations non chargées')};document.head.appendChild(sc)}
 const SPR={type:'spring',stiffness:420,damping:28};
 function fx(el,kf,o){if(!MO||!el)return null;try{return MO.animate(el,kf,{type:'spring',stiffness:420,damping:28,...o})}catch(e){return null}}
 function fxView(v){if(!MO||!v)return;
@@ -951,7 +951,7 @@ $('#kb-board').addEventListener('click',e=>{if(Date.now()-(kDrag?.end||0)<300)re
  PG.addEventListener('touchcancel',reset,{passive:true})}
 
 /* ---------- paramètres cachés (appui long sur l'heure) ---------- */
-let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'80'+' · '+location.host;status(S.canW?'':'');
+let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'81'+' · '+location.host;status(S.canW?'':'');
  fx($('.set-card'),{opacity:[0,1],scale:[.92,1],y:[20,0]},{stiffness:340,damping:24})}
 function closeSettings(then){if(!$('#settings').hidden)ovClose('settings',then);else then&&then()}
 $('#set-x').addEventListener('click',()=>closeSettings());
@@ -983,7 +983,7 @@ $('#fs').addEventListener('click',async()=>{try{document.fullscreenElement?await
 lockUI();rerender();renderWx();
 
 /* ---------- mise à jour automatique : recharge la page quand une nouvelle version est en ligne ---------- */
-{const APPV='80';
+{const APPV='81';
  async function chk(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j.v&&j.v!==APPV&&!editing&&$('#vo').hidden&&!document.querySelector('textarea:focus,input:focus')){location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash)}}catch(e){}}
  setInterval(chk,3*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setTimeout(chk,4000)}
@@ -1127,4 +1127,4 @@ $('#tv-screen').addEventListener('click',e=>{if(e.target.id==='tv-stop'){tvCur=n
 function tvLeave(){if(tvCur&&tvCur.yt){const f=$('#tv-screen iframe');if(f)f.remove();tvCur=null;$('#tv-screen').innerHTML='<div class="tv-idle"><span>📺</span><b>Choisis une chaîne</b><small>Comme sur la télécommande : touche un numéro.</small></div>';document.querySelectorAll('.tv-ch.on').forEach(b=>b.classList.remove('on'))}}
 
 window.__st=()=>({page:curPage,org:editing,okd:OKD,micOn:wOn,vo:!$('#vo').hidden,recette:!!SHEET,param:!$('#settings').hidden});
-window.__V='80';window.__ok=true;
+window.__V='81';window.__ok=true;

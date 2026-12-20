@@ -543,3 +543,22 @@
 .bw-set label{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.05);font-size:14px}
 .bw-set span{display:flex;align-items:center;gap:8px}.bw-set b{font:500 15px var(--mono);min-width:76px;text-align:center;color:#ffd9a0}
 .bw-set button{width:40px;min-height:36px;border-radius:10px;background:rgba(255,159,10,.2);font-size:20px;color:#fff}
+
+/* ---------- accueil : météo réduite + carte Énergie ---------- */
+@media (min-width:900px){#v-home .widgets{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) minmax(0,1fr)!important}
+ #v-home .widgets .h2-wxcard{grid-column:1;grid-row:1/span 2}#v-home .widgets .jv-encard{grid-column:2;grid-row:1/span 2}
+ #v-home .widgets .jv-radio{grid-column:3;grid-row:1}#v-home .widgets .jv-bois{grid-column:3;grid-row:2}
+ .h2-wxcard .wxd-now{grid-template-columns:auto 1fr!important}.h2-wxcard .wxd-st{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ .h2-wxcard .wxd-st div{padding:5px 8px}.h2-wxcard .wxd-st b{font-size:13px}.h2-wxcard .wxd-st span{font-size:10.5px}
+ .h2-wxcard .wxd-j small{font-size:11px}.h2-wxcard .wxd-j svg{width:24px;height:24px}.h2-wxcard .wxd-j b{font-size:13px}.h2-wxcard .wxd-j em{font-size:11px}.h2-wxcard .wxd-j u{display:none}}
+.jv-encard{border-color:rgba(48,209,88,.3)!important;background-image:radial-gradient(120% 80% at 0% 0%,rgba(255,210,63,.12),transparent 55%),radial-gradient(120% 80% at 100% 100%,rgba(48,209,88,.12),transparent 55%)!important}
+.hen{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+.hen-svg{width:100%;flex:1;min-height:0;max-height:260px}
+.hen-v{fill:#fff;font:600 8.5px var(--mono);text-anchor:middle}.hen-l{fill:var(--mut);font:600 8.5px Inter;text-anchor:middle}.hen-b{fill:#fff;font:700 11px var(--mono);text-anchor:middle}
+.hen-ap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.hen-ap div{display:flex;flex-direction:column;align-items:center;padding:6px 4px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid transparent;min-width:0}
+.hen-ap div.on{border-color:rgba(94,240,255,.45);background:rgba(94,240,255,.09)}
+.hen-ap span{font-size:20px;line-height:1.1}.hen-ap small{font-size:10px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.hen-ap b{font:600 11.5px var(--mono);white-space:nowrap}
+.hen-ap div.on b{color:var(--hud)}
+.hen-day{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mut);flex-wrap:wrap}.hen-day b{color:#fff;font-family:var(--mono)}
+@media (min-width:900px){.h2-wxcard .wxd-st div:nth-child(n+5){display:none}.h2-wxcard .wxd{gap:8px}}

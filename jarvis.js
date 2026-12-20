@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=80';
+import {PLACE} from './config.js?v=81';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -245,10 +245,26 @@ $('#ap-grid')?.addEventListener('click',e=>{const a=e.target.closest('[data-apa]
  const zm=e.target.closest('[data-zm]');if(zm){AP.zoe.mode=zm.dataset.zm;if(zm.dataset.zm==='force'&&AP.zoe.soc<99)AP.zoe.on=true;if(zm.dataset.zm==='off')AP.zoe.on=false;logIt('Zoé : '+{auto:'charge auto (soleil + heures creuses)',force:'charge lancée',off:'charge coupée'}[zm.dataset.zm]);saveAP();tickEnergy();renderAp();return}
  if(a){const k=a.dataset.apa;AP[k].t0=AP[k].t0?0:Date.now();logIt(AP_DEF[k].n+(AP[k].t0?' lancé ('+AP_DEF[k].prog+')':' arrêté'));saveAP();tickEnergy();renderAp()}
  if(m){AP.eau.mode=m.dataset.apm;if(m.dataset.apm==='force')AP.eau.on=AP.eau.temp<60;if(m.dataset.apm==='off')AP.eau.on=false;logIt('Chauffe-eau : '+{auto:'mode auto',force:'marche forcée',off:'coupé'}[m.dataset.apm]);saveAP();tickEnergy();renderAp()}});
+
+/* =====================================================================
+   ACCUEIL : carte Énergie (flux, batterie, appareils)
+   ===================================================================== */
+function renderEnCard(){const B=$('#h-en');if(!B||!E)return;const e=E,p=Math.round(e.socp),col=p>50?'#30d158':p>20?'#ffb020':'#ff3b5c',L=2*Math.PI*30;
+ const ln=(x1,y1,x2,y2,on,rev,c,pw)=>`<path d="M${x1} ${y1}L${x2} ${y2}" class="fl-p"/>${on?`<path d="M${x1} ${y1}L${x2} ${y2}" class="fl-a ${c}${rev?' rev':''}" style="--sp:${(2.2-clamp(pw/3,0,1.4)).toFixed(2)}s;stroke-width:${(2+clamp(pw,0,3)).toFixed(1)}"/>`:''}`;
+ const nd=(x,y,c,ic,v,l)=>`<g transform="translate(${x} ${y})"><circle r="22" class="fl-c"/><circle r="22" fill="none" stroke="${c}" stroke-width="2"/><text y="-3" text-anchor="middle" font-size="15">${ic}</text><text y="12" class="hen-v">${v}</text><text y="36" class="hen-l">${l}</text></g>`;
+ const ap=[];if(typeof AP!=='undefined'&&AP){for(const k of ['linge','vaisselle']){const s=apState(k);ap.push([k==='linge'?'🧺':'🍽️',AP_DEF[k].n,s?kW(s.w/1000):'arrêt',!!s])}ap.push(['🚿','Chauffe-eau',AP.eau.on?kW(2.4):Math.round(AP.eau.temp)+' °C',AP.eau.on]);ap.push(['🚗','Zoé',AP.zoe.on?'⚡ '+Math.round(AP.zoe.soc)+' %':Math.round(AP.zoe.soc)+' %',AP.zoe.on])}
+ B.innerHTML=`<svg class="hen-svg" viewBox="0 0 240 150" role="img" aria-label="Flux d'énergie">
+  ${ln(40,32,120,75,e.pv>.03,false,'sun',e.pv)}${ln(120,75,200,32,true,false,'home',e.load)}${ln(40,118,120,75,Math.abs(e.bat)>.03,e.bat>0,'bat',Math.abs(e.bat))}${ln(200,118,120,75,Math.abs(e.grid)>.03,e.grid<0,'grid',Math.abs(e.grid))}
+  <circle cx="120" cy="75" r="6" class="fl-hub"/>
+  ${nd(40,32,'#ffd23f','☀️',kW(e.pv),'Solaire')}${nd(200,32,'#5ef0ff','🏠',kW(e.load),'Maison')}
+  <g transform="translate(40 118)"><circle r="22" class="fl-c"/><circle r="22" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="4"/><circle r="22" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(2*Math.PI*22*p/100).toFixed(1)} 200" transform="rotate(-90)"/><text y="5" class="hen-b">${p}%</text><text y="36" class="hen-l">${e.bat>0.03?'Charge':e.bat<-0.03?'Décharge':'Batterie'}</text></g>
+  ${nd(200,118,'#bf9bff','🔌',kW(e.grid),e.grid<-0.03?'Revente':'Réseau')}</svg>
+  <div class="hen-ap">${ap.map(([i,n,v,on])=>`<div class="${on?'on':''}"><span>${i}</span><small>${n}</small><b>${v}</b></div>`).join('')}</div>
+  <div class="hen-day"><span>☀️ Produit <b>${f1(e.prod)} kWh</b></span><span>🏠 Consommé <b>${f1(e.cons)} kWh</b></span></div>`}
 /* =====================================================================
    NOYAU de l'accueil (réacteur)
    ===================================================================== */
-function renderCore(){const el=$('#jv-core-in');if(!el||!E)return;const n=lightsOn(),p=Math.round(E.socp),a=insideAvg();
+function renderCore(){renderEnCard();const el=$('#jv-core-in');if(!el||!E)return;const n=lightsOn(),p=Math.round(E.socp),a=insideAvg();
  const msg=H.alarm?'Alarme activée · maison sous surveillance':E.pv>0.05?'Le soleil produit '+kW(E.pv)+' en ce moment':'Tous les systèmes sont opérationnels';
  if(!el.firstChild){el.innerHTML=`<div class="core"><div class="core-head"><a href="#energie" class="core-orb" aria-label="Énergie"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="co-g"><stop offset="0" stop-color="#e8fdff"/><stop offset=".35" stop-color="#5ef0ff"/><stop offset="1" stop-color="#0b4b8a" stop-opacity="0"/></radialGradient></defs>
    <circle cx="100" cy="100" r="96" class="co-r0"/><g class="co-spin"><circle cx="100" cy="100" r="86" class="co-r1"/></g><g class="co-spin2"><circle cx="100" cy="100" r="74" class="co-r2"/></g>
