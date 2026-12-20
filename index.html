@@ -14,8 +14,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=62">
-<link rel="stylesheet" href="jarvis.css?v=62">
+<link rel="stylesheet" href="style.css?v=63">
+<link rel="stylesheet" href="jarvis.css?v=63">
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -179,6 +179,7 @@
         <div class="rd-knobs"><div class="rd-knob big" id="rd-knob" role="slider" aria-label="Bouton de réglage des fréquences" tabindex="0"><i></i></div><small>Recherche</small>
           <div class="rd-knob small" id="rd-vol" role="slider" aria-label="Volume" tabindex="0"><i></i></div><small>Volume</small></div>
       </div>
+      <div class="rd-vuwin"><canvas class="rd-vu" id="rd-vu" aria-hidden="true"></canvas></div>
       <div class="rd-presets" id="rd-presets"></div>
       <p class="rd-tip">Tourne le gros bouton ou fais glisser le cadran. Touche une touche pour une station, <b>appui long</b> pour y mémoriser la fréquence en cours.</p>
     </div>
@@ -236,11 +237,11 @@
   </div></section>
   <section class="page jv" id="v-radar" data-page="radar"><div class="pg">
     <h1 class="v"><svg class="ic-l"><use href="#i-radar"/></svg>Radar<span class="jv-tag">Veille techno</span></h1>
-    <div class="jv-two rd-top">
-      <section class="plate jv-hud rd-scope"><div id="rd-scope"></div></section>
-      <section class="plate jv-hud"><h2>Ce qui bouge cette semaine<span class="jv-sub" id="rd-maj"></span></h2><div class="seg wrap" id="rd-cats"></div><div class="row"><input type="text" id="rd-q" placeholder="Chercher une techno (ex. batterie solide, robot, fusion)…" autocomplete="off"></div><div class="hint">Les sujets les plus discutés par les ingénieurs du monde entier, en direct. Titres en anglais.</div></section>
+    <div class="jv-two rr-top">
+      <section class="plate jv-hud rr-scope"><div id="rr-scope"></div></section>
+      <section class="plate jv-hud"><h2>Ce qui bouge cette semaine<span class="jv-sub" id="rr-maj"></span></h2><div class="seg wrap" id="rr-cats"></div><div class="row"><input type="text" id="rr-q" placeholder="Chercher une techno (ex. batterie solide, robot, fusion)…" autocomplete="off"></div><div class="hint">Les sujets les plus discutés par les ingénieurs du monde entier, en direct. Titres en anglais.</div></section>
     </div>
-    <ul class="rd-list" id="rd-list"></ul>
+    <ul class="rr-list" id="rr-list"></ul>
   </div></section>
 </div>
 <div class="parked" hidden>
@@ -398,14 +399,14 @@ function nm(e){if(!e||!e.tagName)return'?';var s=e.tagName.toLowerCase();if(e.id
 (function loop(t){lag=Math.max(lag*0.95,t-last);last=t;requestAnimationFrame(loop)})(performance.now());
 function draw(){if(!P){P=document.createElement('div');P.setAttribute('style','position:fixed;left:6px;right:6px;bottom:6px;z-index:999999;background:rgba(0,0,0,.88);color:#7CFC9A;font:11px/1.35 monospace;padding:8px 10px;border-radius:10px;pointer-events:none;max-height:48vh;overflow:hidden;white-space:pre-wrap');document.body.appendChild(P)}
  var st={};try{st=window.__st?window.__st():{app:'PAS DÉMARRÉE'}}catch(e){st={err:String(e)}}
- P.textContent='DIAG v62'+' · '+innerWidth+'x'+innerHeight+' · '+(navigator.userAgent.match(/Chrome\/[\d]+|Android [\d.]+|Version\/[\d.]+/g)||[]).join(' ')+'\nappli démarrée: '+(window.__ok?'oui':'NON')+' · gel max: '+Math.round(lag)+' ms\nétat: '+JSON.stringify(st)+'\nerreurs: '+((window.__E||[]).slice(-3).join(' | ')||'aucune')+'\n— derniers touchers —\n'+hist.map(function(x){return x.s+'\n   → '+x.ev.join(', ')}).join('\n')}
+ P.textContent='DIAG v63'+' · '+innerWidth+'x'+innerHeight+' · '+(navigator.userAgent.match(/Chrome\/[\d]+|Android [\d.]+|Version\/[\d.]+/g)||[]).join(' ')+'\nappli démarrée: '+(window.__ok?'oui':'NON')+' · gel max: '+Math.round(lag)+' ms\nétat: '+JSON.stringify(st)+'\nerreurs: '+((window.__E||[]).slice(-3).join(' | ')||'aucune')+'\n— derniers touchers —\n'+hist.map(function(x){return x.s+'\n   → '+x.ev.join(', ')}).join('\n')}
 setInterval(draw,500);
 function rec(n,e){if(n==='touchstart'){var t=e.touches[0];cur={s:nm(e.target)+' | dessous: '+(document.elementsFromPoint?document.elementsFromPoint(t.clientX,t.clientY):[]).slice(0,3).map(nm).join(' > '),ev:[]};hist.push(cur);if(hist.length>4)hist.shift()}
  if(cur)cur.ev.push(n+(e.defaultPrevented?'(annulé)':'')+(n==='click'?':'+nm(e.target):''));draw()}
 ['touchstart','touchend','pointerdown','pointerup','pointercancel','click'].forEach(function(n){document.addEventListener(n,function(e){setTimeout(function(){rec(n,e)},0)},{capture:true,passive:true})});
 })();
 </script>
-<script type="module" src="app.js?v=62"></script>
-<script type="module" src="jarvis.js?v=62"></script>
+<script type="module" src="app.js?v=63"></script>
+<script type="module" src="jarvis.js?v=63"></script>
 </body>
 </html>

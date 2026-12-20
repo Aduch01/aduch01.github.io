@@ -3,7 +3,7 @@
 import {initializeApp} from './lib/firebase-app.js';
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from './lib/firebase-firestore.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from './lib/firebase-auth.js';
-import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=62';
+import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=63';
 
 /* état partagé déclaré en premier : évite les erreurs « before initialization » au démarrage */
 var curPage='',firstGo=true,wxKind='',wxP=[],wxRaf=0,wxVis=true,flash=0;
@@ -519,10 +519,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tomenu]');
 var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var MO=null;
 function fxBadge(t,ok){const b=$('#fxinfo');if(b){b.textContent=t;b.classList.toggle('ok',!!ok)}}
-fxBadge(RM?'Version 62 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 62 · chargement des animations…');
+fxBadge(RM?'Version 63 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 63 · chargement des animations…');
 if(!RM){const sc=document.createElement('script');sc.src='lib/motion.js';sc.async=true;
- sc.onerror=()=>fxBadge('Version 62 · animations non chargées (connexion ?)');
- sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 62 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 62 · animations non chargées')};document.head.appendChild(sc)}
+ sc.onerror=()=>fxBadge('Version 63 · animations non chargées (connexion ?)');
+ sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 63 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 63 · animations non chargées')};document.head.appendChild(sc)}
 const SPR={type:'spring',stiffness:420,damping:28};
 function fx(el,kf,o){if(!MO||!el)return null;try{return MO.animate(el,kf,{type:'spring',stiffness:420,damping:28,...o})}catch(e){return null}}
 function fxView(v){if(!MO||!v)return;
@@ -940,7 +940,7 @@ $('#kb-board').addEventListener('click',e=>{if(Date.now()-(kDrag?.end||0)<300)re
  PG.addEventListener('touchcancel',reset,{passive:true})}
 
 /* ---------- paramètres cachés (appui long sur l'heure) ---------- */
-let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'62'+' · '+location.host;status(S.canW?'':'');
+let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'63'+' · '+location.host;status(S.canW?'':'');
  fx($('.set-card'),{opacity:[0,1],scale:[.92,1],y:[20,0]},{stiffness:340,damping:24})}
 function closeSettings(then){if(!$('#settings').hidden)ovClose('settings',then);else then&&then()}
 $('#set-x').addEventListener('click',()=>closeSettings());
@@ -972,7 +972,7 @@ $('#fs').addEventListener('click',async()=>{try{document.fullscreenElement?await
 lockUI();rerender();renderWx();
 
 /* ---------- mise à jour automatique : recharge la page quand une nouvelle version est en ligne ---------- */
-{const APPV='62';
+{const APPV='63';
  async function chk(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j.v&&j.v!==APPV&&!editing&&$('#vo').hidden&&!document.querySelector('textarea:focus,input:focus')){location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash)}}catch(e){}}
  setInterval(chk,3*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setTimeout(chk,4000)}
@@ -988,7 +988,7 @@ const ST=[[87.8,'France Inter',RF+'franceinter-midfi.mp3?id=radiofrance'],[89.9,
 const FMIN=87.5,FMAX=108,PXM=120;
 let RD={on:false,f:87.8,vol:.8,st:null,want:null,ctx:null,ng:null,live:false};
 try{const j=JSON.parse(localStorage.getItem('radio-v1')||'null');if(j){RD.f=+j.f||87.8;RD.vol=j.vol??.8}}catch(e){}
-let RPRE=[87.8,104.3,100.3,105.1,103.1,90.4];try{const j=JSON.parse(localStorage.getItem('radio-pre')||'null');if(Array.isArray(j)&&j.length===6)RPRE=j}catch(e){}
+const RPRE_DEF=[87.8, 104.3, 100.3, 105.1, 103.1, 90.4, 89.9, 91.3, 91.7, 92.1, 93.5, 96.0, 96.4, 97.4, 98.2, 99.0, 101.1, 101.5];let RPRE=RPRE_DEF.slice();try{const j=JSON.parse(localStorage.getItem('radio-pre')||'null');if(Array.isArray(j)&&j.length){RPRE=j.slice(0,18);for(const f of RPRE_DEF){if(RPRE.length>=18)break;if(!RPRE.includes(f))RPRE.push(f)}}}catch(e){}
 const RA=new Audio();RA.preload='none';window.__ra=RA;
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const rdSave=()=>{try{localStorage.setItem('radio-v1',JSON.stringify({f:RD.f,vol:RD.vol}))}catch(e){}};
@@ -1060,6 +1060,34 @@ function renderPre(){$('#rd-presets').innerHTML=RPRE.map((f,i)=>{const [s,d]=nea
  P.addEventListener('pointerdown',e=>{const b=e.target.closest('.rd-pre');if(!b)return;fired=false;lp=setTimeout(()=>{fired=true;RPRE[+b.dataset.pi]=RD.f;try{localStorage.setItem('radio-pre',JSON.stringify(RPRE))}catch(_){}renderPre();if(navigator.vibrate)navigator.vibrate(30);toastTop('Touche '+(+b.dataset.pi+1)+' : '+RD.f.toFixed(1)+' mémorisée',true)},650)});
  ['pointerup','pointercancel','pointerleave'].forEach(t=>P.addEventListener(t,()=>clearTimeout(lp)));
  P.addEventListener('click',e=>{const b=e.target.closest('.rd-pre');if(!b||fired)return;if(!RD.on)power(true);setF(+b.dataset.pf,true);tuneNow()})}
+/* VU-mètre à l'ancienne : barres LED vert → jaune → rouge qui dansent avec la station */
+{const cv=$('#rd-vu');if(cv){const cx=cv.getContext('2d'),NB=28,SEG=14;let lv=new Array(NB).fill(0),pk=new Array(NB).fill(0),pkT=new Array(NB).fill(0),ml=0,mr=0,ph=Math.random()*9,bpm=118,lastB=0,beat=0;
+ const shape=i=>{const x=i/(NB-1);return .95-.55*x+.18*Math.exp(-((x-.35)**2)/.02)};
+ function frame(t){requestAnimationFrame(frame);if(curPage!=='radio'&&!(RD.on&&RD.live))return;
+  const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(W*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,W,H);
+  const [s,dd]=nearest(RD.f),k=RD.on?strength(dd):0,playing=RD.on&&RD.live&&RD.st===s&&k>0&&!RA.paused&&!RD.blocked,hiss=RD.on&&!playing;
+  const per=60000/bpm;if(t-lastB>per){lastB=t;beat=1;if(Math.random()<.08)bpm=96+Math.random()*44}beat*=.9;
+  const amp=playing?(.35+.65*RD.vol)*k:0;
+  for(let i=0;i<NB;i++){let v=0;
+   if(playing){const x=i/(NB-1);const kick=x<.25?beat*(1-x*3):0,snare=x>.4&&x<.75?beat*.5*Math.random():0;
+    v=amp*(shape(i)*(.45+.4*Math.abs(Math.sin(t/(170+i*23)+i*1.7+ph)))+kick*.6+snare+Math.random()*.18)}
+   else if(hiss)v=.08+Math.random()*.16*(1-k*.5);
+   v=Math.min(1,v);lv[i]+=(v-lv[i])*(v>lv[i]?.55:.18);
+   if(lv[i]>=pk[i]){pk[i]=lv[i];pkT[i]=t}else if(t-pkT[i]>420)pk[i]=Math.max(0,pk[i]-.012)}
+  const L=lv.slice(0,NB/2).reduce((a,b)=>a+b,0)/(NB/2),R=lv.slice(NB/2).reduce((a,b)=>a+b,0)/(NB/2);ml+=(Math.min(1,L*1.5+beat*amp*.3)-ml)*.3;mr+=(Math.min(1,R*1.9+beat*amp*.25)-mr)*.3;
+  /* zone spectre */
+  const mW=Math.min(150,W*.24),sx=10,sw=W-mW-30,gap=3,bw=(sw-gap*(NB-1))/NB,sh=(H-30)/SEG;
+  const col=(j,on)=>{const r=j/(SEG-1);const c=r>.8?[255,59,48]:r>.58?[255,204,0]:[48,220,90];return on?`rgb(${c})`:`rgba(${c},.09)`};
+  for(let i=0;i<NB;i++){const n=Math.round(lv[i]*SEG),p=Math.min(SEG-1,Math.round(pk[i]*SEG));
+   for(let j=0;j<SEG;j++){const on=j<n;cx.fillStyle=col(j,on);if(on){cx.shadowColor=col(j,true);cx.shadowBlur=6}else cx.shadowBlur=0;cx.fillRect(sx+i*(bw+gap),H-14-(j+1)*sh+1,bw,sh-2)}
+   if(pk[i]>.04){cx.shadowBlur=8;cx.fillStyle=col(p,true);cx.fillRect(sx+i*(bw+gap),H-14-(p+1)*sh+1,bw,2)}}
+  cx.shadowBlur=0;cx.fillStyle='rgba(255,255,255,.35)';cx.font='600 9px Inter,system-ui';cx.textAlign='center';
+  [['60',0],['250',.25],['1k',.5],['4k',.75],['16k',1]].forEach(([l,x])=>cx.fillText(l,sx+x*(sw-bw)+bw/2,H-2));
+  /* L / R horizontaux */
+  const mx=W-mW-10,segN=16,sgw=(mW-24)/segN;[['L',ml,H*.32],['R',mr,H*.62]].forEach(([lab,v,y])=>{cx.fillStyle='rgba(255,255,255,.5)';cx.font='700 11px Inter,system-ui';cx.textAlign='left';cx.fillText(lab,mx,y+5);
+   const n=Math.round(v*segN);for(let j=0;j<segN;j++){const r=j/(segN-1),c=r>.8?[255,59,48]:r>.6?[255,204,0]:[48,220,90];cx.fillStyle=j<n?`rgb(${c})`:`rgba(${c},.1)`;cx.shadowColor=`rgb(${c})`;cx.shadowBlur=j<n?6:0;cx.fillRect(mx+16+j*sgw,y-6,sgw-2,12)}});
+  cx.shadowBlur=0;cx.fillStyle='rgba(255,255,255,.3)';cx.font='600 9px Inter,system-ui';cx.textAlign='left';cx.fillText(playing?'● STÉRÉO':RD.on?'RECHERCHE':'',mx,H-6)}
+ requestAnimationFrame(frame)}}
 renderPre();setVol(RD.vol);setF(RD.f);
 addEventListener('resize',()=>setF(RD.f));
 function rdVoice(t){const s=ST.find(x=>t.includes(N(x.n).replace(/[^a-z0-9 ]/g,'').trim()));nav('radio');if(!RD.on)power(true);if(s){setF(s.f,true);return s.n}return null}
@@ -1088,4 +1116,4 @@ $('#tv-screen').addEventListener('click',e=>{if(e.target.id==='tv-stop'){tvCur=n
 function tvLeave(){if(tvCur&&tvCur.yt){const f=$('#tv-screen iframe');if(f)f.remove();tvCur=null;$('#tv-screen').innerHTML='<div class="tv-idle"><span>📺</span><b>Choisis une chaîne</b><small>Comme sur la télécommande : touche un numéro.</small></div>';document.querySelectorAll('.tv-ch.on').forEach(b=>b.classList.remove('on'))}}
 
 window.__st=()=>({page:curPage,org:editing,okd:OKD,micOn:wOn,vo:!$('#vo').hidden,recette:!!SHEET,param:!$('#settings').hidden});
-window.__V='62';window.__ok=true;
+window.__V='63';window.__ok=true;

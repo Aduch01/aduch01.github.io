@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=62';
+import {PLACE} from './config.js?v=63';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -258,23 +258,23 @@ function rdUrl(){const since=Math.floor(Date.now()/1000)-7*86400;
  if(!c[2])return 'https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=40';
  return `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(c[2])}&optionalWords=${encodeURIComponent(c[2])}&tags=story&numericFilters=created_at_i>${since},points>30&hitsPerPage=60`}
 async function loadRadar(force){if(!force&&rdData.length&&Date.now()-rdT<10*60e3){renderRadar();return}
- $('#rd-list').innerHTML='<li class="rd-load">Balayage en cours…</li>';
+ $('#rr-list').innerHTML='<li class="rr-load">Balayage en cours…</li>';
  try{const r=await fetch(rdUrl());const j=await r.json();rdData=(j.hits||[]).filter(h=>h.title).sort((a,b)=>(b.points||0)-(a.points||0)).slice(0,30);rdT=Date.now();renderRadar()}
- catch(e){$('#rd-list').innerHTML='<li class="rd-load">Pas de connexion au radar pour le moment.</li>'}}
+ catch(e){$('#rr-list').innerHTML='<li class="rr-load">Pas de connexion au radar pour le moment.</li>'}}
 function ago(t){const m=(Date.now()/1000-t)/60;return m<60?'il y a '+Math.max(1,Math.round(m))+' min':m<1440?'il y a '+Math.round(m/60)+' h':'il y a '+Math.round(m/1440)+' j'}
-function renderCats(){$('#rd-cats').innerHTML=CATS.map(([k,n])=>`<button type="button" data-cat="${k}" class="${k===rdCat&&!rdQ?'on':''}">${n}</button>`).join('')}
+function renderCats(){$('#rr-cats').innerHTML=CATS.map(([k,n])=>`<button type="button" data-cat="${k}" class="${k===rdCat&&!rdQ?'on':''}">${n}</button>`).join('')}
 function renderRadar(){const max=Math.max(1,...rdData.map(h=>h.points||0));
- $('#rd-list').innerHTML=rdData.length?rdData.map((h,i)=>{let dom='';try{dom=h.url?new URL(h.url).hostname.replace(/^www\./,''):'news.ycombinator.com'}catch(e){}
+ $('#rr-list').innerHTML=rdData.length?rdData.map((h,i)=>{let dom='';try{dom=h.url?new URL(h.url).hostname.replace(/^www\./,''):'news.ycombinator.com'}catch(e){}
   const hot=(h.points||0)/max;
-  return `<li class="rd-it" style="--hot:${hot.toFixed(2)}"><span class="rd-rank">${String(i+1).padStart(2,'0')}</span><div class="rd-b"><a href="${esc(h.url||'https://news.ycombinator.com/item?id='+h.objectID)}" target="_blank" rel="noopener noreferrer">${esc(h.title)}</a><small>${esc(dom)} · ${ago(h.created_at_i)} · <a href="https://news.ycombinator.com/item?id=${h.objectID}" target="_blank" rel="noopener noreferrer">${f0(h.num_comments||0)} commentaires</a></small></div><span class="rd-pts"><b>${f0(h.points||0)}</b><i style="width:${Math.round(hot*100)}%"></i></span></li>`}).join(''):'<li class="rd-load">Rien trouvé.</li>';
- $('#rd-maj').textContent=rdT?'mis à jour à '+hhmm(new Date(rdT)):'';renderScope()}
+  return `<li class="rr-it" style="--hot:${hot.toFixed(2)}"><span class="rr-rank">${String(i+1).padStart(2,'0')}</span><div class="rr-b"><a href="${esc(h.url||'https://news.ycombinator.com/item?id='+h.objectID)}" target="_blank" rel="noopener noreferrer">${esc(h.title)}</a><small>${esc(dom)} · ${ago(h.created_at_i)} · <a href="https://news.ycombinator.com/item?id=${h.objectID}" target="_blank" rel="noopener noreferrer">${f0(h.num_comments||0)} commentaires</a></small></div><span class="rr-pts"><b>${f0(h.points||0)}</b><i style="width:${Math.round(hot*100)}%"></i></span></li>`}).join(''):'<li class="rr-load">Rien trouvé.</li>';
+ $('#rr-maj').textContent=rdT?'mis à jour à '+hhmm(new Date(rdT)):'';renderScope()}
 function renderScope(){const B=rdData.slice(0,14).map((h,i)=>{const a=(i*137.5)*Math.PI/180,r=30+((h.points||0)%55)+i*2.2;return `<circle cx="${(110+Math.cos(a)*Math.min(r,96)).toFixed(1)}" cy="${(110+Math.sin(a)*Math.min(r,96)).toFixed(1)}" r="${(2.5+Math.min(4,(h.points||0)/250)).toFixed(1)}" class="sc-b" style="animation-delay:${(-(a/(2*Math.PI))*4).toFixed(2)}s"><title>${esc(h.title)}</title></circle>`}).join('');
- $('#rd-scope').innerHTML=`<svg viewBox="0 0 220 220" class="sc-svg" aria-hidden="true"><defs><linearGradient id="sc-sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1fe0a0" stop-opacity="0"/><stop offset="1" stop-color="#1fe0a0" stop-opacity=".55"/></linearGradient></defs>
+ $('#rr-scope').innerHTML=`<svg viewBox="0 0 220 220" class="sc-svg" aria-hidden="true"><defs><linearGradient id="sc-sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1fe0a0" stop-opacity="0"/><stop offset="1" stop-color="#1fe0a0" stop-opacity=".55"/></linearGradient></defs>
   ${[100,72,44,16].map(r=>`<circle cx="110" cy="110" r="${r}" class="sc-ring"/>`).join('')}<path d="M10 110h200M110 10v200" class="sc-ring"/>
   <g class="sc-sweep"><path d="M110 110 L210 110 A100 100 0 0 0 180.7 39.3 Z" fill="url(#sc-sw)"/><line x1="110" y1="110" x2="210" y2="110" class="sc-line"/></g>${B}<circle cx="110" cy="110" r="4" fill="#1fe0a0"/></svg>
   <div class="sc-cap"><b>${rdData.length}</b> signaux détectés</div>`}
-$('#rd-cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;rdCat=b.dataset.cat;rdQ='';$('#rd-q').value='';store.set('jv-rd',rdCat);renderCats();loadRadar(true)});
-let rdQT;$('#rd-q').addEventListener('input',e=>{clearTimeout(rdQT);rdQT=setTimeout(()=>{rdQ=e.target.value.trim();renderCats();loadRadar(true)},700)});
+$('#rr-cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;rdCat=b.dataset.cat;rdQ='';$('#rr-q').value='';store.set('jv-rd',rdCat);renderCats();loadRadar(true)});
+let rdQT;$('#rr-q').addEventListener('input',e=>{clearTimeout(rdQT);rdQT=setTimeout(()=>{rdQ=e.target.value.trim();renderCats();loadRadar(true)},700)});
 
 
 /* =====================================================================
