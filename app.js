@@ -3,7 +3,7 @@
 import {initializeApp} from './lib/firebase-app.js';
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from './lib/firebase-firestore.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from './lib/firebase-auth.js';
-import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=57';
+import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=58';
 
 /* état partagé déclaré en premier : évite les erreurs « before initialization » au démarrage */
 var curPage='',firstGo=true,wxKind='',wxP=[],wxRaf=0,wxVis=true,flash=0;
@@ -79,10 +79,11 @@ tick();setInterval(tick,1000);
 const WMO={0:'Ciel clair',1:'Plutôt clair',2:'Éclaircies',3:'Couvert',45:'Brouillard',48:'Brouillard givrant',51:'Bruine légère',53:'Bruine',55:'Bruine forte',56:'Bruine verglaçante',57:'Bruine verglaçante',61:'Pluie faible',63:'Pluie modérée',65:'Pluie forte',66:'Pluie verglaçante',67:'Pluie verglaçante',71:'Neige faible',73:'Neige modérée',75:'Neige forte',77:'Grains de neige',80:'Averses faibles',81:'Averses',82:'Averses violentes',85:'Averses de neige',86:'Fortes averses de neige',95:'Orage',96:'Orage avec grêle',99:'Orage avec forte grêle'};
 const DIRS=['N','NE','E','SE','S','SO','O','NO'];
 async function loadWx(){
- const u=`https://api.open-meteo.com/v1/forecast?latitude=${PLACE.lat}&longitude=${PLACE.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant,sunrise,sunset&timezone=Europe%2FParis&forecast_days=7`;
+ const u=`https://api.open-meteo.com/v1/forecast?latitude=${PLACE.lat}&longitude=${PLACE.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant,sunrise,sunset,uv_index_max&timezone=Europe%2FParis&forecast_days=7`;
  try{const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json(),d=j.daily;
-  D.wx={ville:PLACE.name,maj:new Date().toISOString(),source:'Open-Meteo',actuelle:Math.round(j.current.temperature_2m),ressenti:Math.round(j.current.apparent_temperature),hum:j.current.relative_humidity_2m,condNow:WMO[j.current.weather_code]||'',
-   jours:d.time.map((t,i)=>({date:t,cond:WMO[d.weather_code[i]]||'—',max:Math.round(d.temperature_2m_max[i]),min:Math.round(d.temperature_2m_min[i]),pluie:d.precipitation_probability_max[i]??0,mm:Math.round((d.precipitation_sum[i]||0)*10)/10,vent:Math.round(d.wind_speed_10m_max[i]),dir:DIRS[Math.round((d.wind_direction_10m_dominant[i]||0)/45)%8],lever:(d.sunrise[i]||'').slice(11),coucher:(d.sunset[i]||'').slice(11)}))};
+  D.wx={ville:PLACE.name,maj:new Date().toISOString(),source:'Open-Meteo',actuelle:Math.round(j.current.temperature_2m),ressenti:Math.round(j.current.apparent_temperature),hum:j.current.relative_humidity_2m,condNow:WMO[j.current.weather_code]||'',ventNow:Math.round(j.current.wind_speed_10m||0),rafNow:Math.round(j.current.wind_gusts_10m||0),dirNow:DIRS[Math.round((j.current.wind_direction_10m||0)/45)%8],jourNow:j.current.is_day!==0,
+   heures:(()=>{const H=j.hourly;if(!H)return [];const now=(j.current.time||'').slice(0,13);let k=H.time.findIndex(t=>t.slice(0,13)>=now);if(k<0)k=0;return H.time.slice(k,k+24).map((t,i)=>({h:t.slice(11,13),t:Math.round(H.temperature_2m[k+i]),p:H.precipitation_probability[k+i]??0,cond:WMO[H.weather_code[k+i]]||'',nuit:H.is_day[k+i]===0}))})(),
+   jours:d.time.map((t,i)=>({date:t,cond:WMO[d.weather_code[i]]||'—',max:Math.round(d.temperature_2m_max[i]),min:Math.round(d.temperature_2m_min[i]),pluie:d.precipitation_probability_max[i]??0,mm:Math.round((d.precipitation_sum[i]||0)*10)/10,vent:Math.round(d.wind_speed_10m_max[i]),dir:DIRS[Math.round((d.wind_direction_10m_dominant[i]||0)/45)%8],lever:(d.sunrise[i]||'').slice(11),coucher:(d.sunset[i]||'').slice(11),uv:Math.round(d.uv_index_max?.[i]??0)}))};
  }catch(e){if(!D.wx)D.wx=null}
  renderWx()}
 loadWx();setInterval(loadWx,30*60*1000);
@@ -115,7 +116,7 @@ function renderWx(){
  if(!w||!w.jours?.length){H.innerHTML='<div class="empty">Météo indisponible pour le moment.</div>';$('#m-day').innerHTML=H.innerHTML;$('#m-week').innerHTML='';return}
  const J=w.jours,t=J[0];
  const days=J.map((d,i)=>`<button type="button" class="day${i===S.day?' sel':''}" data-day="${i}"><small>${i?esc(jour(d.date)):'Auj.'}</small>${ico(d.cond)}<b>${esc(d.max)}°</b><small>${esc(d.min)}°</small></button>`).join('');
- const nt=isNight(t);renderWxHome();renderWxMini();
+ const nt=isNight(t);renderWxHome();renderWxMini();renderWxD();
  if(typeof fxTemp==='function')fxTemp();greet(new Date());if(typeof wxFxSet==='function')wxFxSet($('#wxcard').dataset.sky);
  const d=J[S.day]||t;
  $('#m-title').textContent='Météo à '+w.ville;
@@ -143,6 +144,14 @@ function scene(c,night){c=(c||'').toLowerCase();
  else if(/éclairc|partiel/.test(c))s=(night?moonG(44,32):sunG(42,34,16))+cloud(26,22,1,'w-cloud','sc-cloud');
  else s=cloud(34,-2,.85,'w-cloud2','sc-cloud2')+cloud(10,12,1.15,'w-cloud','sc-cloud');
  return `<svg class="scene" viewBox="0 0 120 100" aria-hidden="true">${s}</svg>`}
+function renderWxD(){const E=$('#h-wxd'),w=D.wx;if(!E)return;if(!w?.jours?.length){E.innerHTML='<p class="empty">Météo indisponible pour le moment.</p>';return}
+ const d=w.jours[0],nt=w.jourNow===false||isNight(d),cond=w.condNow||d.cond;$('#h-wxt').textContent='Météo · '+w.ville;
+ const st=[['Ressenti',w.ressenti+'°'],['Vent',(w.ventNow??d.vent)+' km/h '+(w.dirNow||d.dir)],['Rafales',(w.rafNow||'—')+' km/h'],['Humidité',w.hum+' %'],['Pluie',d.pluie+' % · '+d.mm+' mm'],['UV max',d.uv??'—'],['Lever',d.lever],['Coucher',d.coucher]];
+ const hrs=(w.heures||[]).slice(0,innerWidth<600?8:12);
+ E.innerHTML=`<div class="wxd-now">${ico(cond,nt)}<div class="wxd-t"><b>${esc(w.actuelle)}°</b><span>${esc(cond)}</span><small>↑ ${esc(d.max)}°  ↓ ${esc(d.min)}°</small></div><div class="wxd-st">${st.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div></div>
+ ${hrs.length?`<div class="wxd-h">${hrs.map((x,i)=>`<div><small>${i?esc(x.h)+' h':'Maint.'}</small>${ico(x.cond,x.nuit)}<b>${esc(x.t)}°</b><i style="--p:${x.p}%">${x.p>=10?x.p+' %':''}</i></div>`).join('')}</div>`:''}
+ <div class="wxd-j">${w.jours.map((x,i)=>`<div class="${i?'':'auj'}"><small>${i?esc(jour(x.date)):'Auj.'}</small>${ico(x.cond)}<b>${esc(x.max)}°</b><em>${esc(x.min)}°</em><i>${x.pluie>=20?'💧'+x.pluie+'%':''}</i></div>`).join('')}</div>`}
+$('#h-wxd').addEventListener('click',()=>nav('meteo'));
 function renderWxMini(){const E=$('#h2-wx'),w=D.wx;if(!E||!w?.jours?.length)return;const d=w.jours[0],nt=isNight(d),cond=w.condNow||d.cond;
  E.innerHTML=`${ico(cond,nt)}<div class="h2-wt"><b>${esc(w.actuelle)}°</b><span>${esc(cond)}</span><small>↑ ${esc(d.max)}°  ↓ ${esc(d.min)}° · pluie ${esc(d.pluie)} %</small></div>`}
 function renderWxHome(){const w=D.wx,H=$('#h-wx');if(!w?.jours?.length)return;const J=w.jours,i=Math.min(S.hday,J.length-1),d=J[i],today=i===0,nt=today&&isNight(J[0]);
@@ -329,7 +338,7 @@ function renderIdees(dir){const L=idees(),st=$('#id-stage');if(!st)return;if(!L.
  const olds=[...st.children];st.appendChild(card);
  if(olds.length&&typeof fx==='function'&&MO){fx(card,{opacity:[0,1],x:[dir<0?-60:60,0],scale:[.96,1]},{stiffness:200,damping:24});olds.forEach(o=>{fx(o,{opacity:[1,0],x:[0,dir<0?60:-60]},{type:'tween',duration:.45});setTimeout(()=>o.remove(),480)})}else olds.forEach(o=>o.remove());
  $('#id-dots').innerHTML=L.map((_,i)=>`<button type="button" data-idi="${i}" class="${i===IDI?'on':''}" aria-label="Idée ${i+1}"></button>`).join('')}
-function idPlay(){clearInterval(IDT);IDT=setInterval(()=>{if(!document.hidden&&curPage==='home'){IDI++;renderIdees(1)}},9000)}
+function idPlay(){clearInterval(IDT);if($('#idees')?.closest('.parked'))return;IDT=setInterval(()=>{if(!document.hidden&&curPage==='home'){IDI++;renderIdees(1)}},9000)}
 $('#id-dots').addEventListener('click',e=>{const b=e.target.closest('[data-idi]');if(!b)return;const n=+b.dataset.idi;const d=n>IDI?1:-1;IDI=n;renderIdees(d);idPlay()});
 {let x0=null;const st=$('#id-stage');st.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
  st.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50){IDI+=dx<0?1:-1;renderIdees(dx<0?1:-1);idPlay();e.preventDefault()}})}
@@ -485,13 +494,10 @@ $('#rp-shop').addEventListener('click',()=>{const days=weekDays(rpWk),td=TODAY()
  csSave();renderCS();toastTop(nr?`🛒 ${ni} ingrédients de ${nr} recette${nr>1?'s':''} ajoutés aux courses`:'Rien à ajouter (jours passés)',true)});
 /* menu du jour sur l'accueil (dans le carrousel d'idées) */
 function todayMeal(){const h=new Date().getHours(),td=TODAY(),m=rpGet(td,'midi'),s=rpGet(td,'soir');if(h<14&&m)return ['Ce midi',m];if(s)return ['Ce soir',s];if(h<14&&!m&&!s)return null;return null}
-function renderSoir(){const E=$('#h-soir');if(!E)return;const h=new Date().getHours(),td=TODAY(),m=rpGet(td,'midi'),so=rpGet(td,'soir');
- const [lab,v]=h<14&&m?['Ce midi',m]:so?['Ce soir',so]:[h<14?'Aujourd\'hui':'Ce soir',null];$('#h-soirt').textContent=lab;
- if(v){const r=rcOf(v);E.innerHTML=`<button type="button" class="h2-meal" ${r?`data-soirr="${esc(r.id)}"`:'data-soirp="1"'}>${thumb(r)}<span><b>${esc(mealLabel(v))}</b>${r?`<small>⏱ ${esc(r.duree||'')} · ${esc(r.niveau||'')}</small>`:''}</span></button>`;return}
- const L=idees().filter(r=>!['cake','crepe'].includes(r.art));if(!L.length){E.innerHTML='<p class="empty">Rien de prévu.</p>';return}
- const r=L[Math.floor(Date.now()/1800000)%L.length];
- E.innerHTML=`<p class="h2-none">Rien de prévu. Une idée ?</p><button type="button" class="h2-meal idea" data-soirr="${esc(r.id)}">${thumb(r)}<span><b>${esc(r.titre)}</b><small>⏱ ${esc(r.duree||'')} · Facile</small></span></button><button type="button" class="ghost h2-plan" data-soirp="1">📅 Planifier la semaine</button>`}
-$('#h-soir').addEventListener('click',e=>{const r=e.target.closest('[data-soirr]');if(r){nav('recette-'+r.dataset.soirr);return}if(e.target.closest('[data-soirp]'))nav('repas')});
+function renderSoir(){const E=$('#h2-soir');if(!E)return;const h=new Date().getHours(),td=TODAY(),m=rpGet(td,'midi'),so=rpGet(td,'soir');
+ const [lab,v]=h<14&&m?['Ce midi',m]:so?['Ce soir',so]:['',null];
+ if(!v){E.hidden=true;return}const r=rcOf(v);E.hidden=false;E.dataset.r=r?r.id:'';E.innerHTML=`${thumb(r)}<span><small>${lab}</small><b>${esc(mealLabel(v))}</b></span>`}
+$('#h2-soir').addEventListener('click',e=>{const id=e.currentTarget.dataset.r;nav(id?'recette-'+id:'repas')});
 setInterval(renderSoir,300000);
 function renderRPHome(){renderSoir();const I=$('#idees');if(!I)return;let p=$('#id-today');if(!p){p=document.createElement('a');p.id='id-today';p.className='id-today';p.href='#repas';I.appendChild(p)}
  const t=todayMeal();p.innerHTML=t?`<span>${t[0]}</span><b>${esc(mealLabel(t[1]))}</b>`:'<span>Menu</span><b>Planifier la semaine ›</b>';p.classList.toggle('set',!!t)}
@@ -507,10 +513,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tomenu]');
 var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var MO=null;
 function fxBadge(t,ok){const b=$('#fxinfo');if(b){b.textContent=t;b.classList.toggle('ok',!!ok)}}
-fxBadge(RM?'Version 57 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 57 · chargement des animations…');
+fxBadge(RM?'Version 58 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 58 · chargement des animations…');
 if(!RM){const sc=document.createElement('script');sc.src='lib/motion.js';sc.async=true;
- sc.onerror=()=>fxBadge('Version 57 · animations non chargées (connexion ?)');
- sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 57 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 57 · animations non chargées')};document.head.appendChild(sc)}
+ sc.onerror=()=>fxBadge('Version 58 · animations non chargées (connexion ?)');
+ sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 58 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 58 · animations non chargées')};document.head.appendChild(sc)}
 const SPR={type:'spring',stiffness:420,damping:28};
 function fx(el,kf,o){if(!MO||!el)return null;try{return MO.animate(el,kf,{type:'spring',stiffness:420,damping:28,...o})}catch(e){return null}}
 function fxView(v){if(!MO||!v)return;
@@ -927,7 +933,7 @@ $('#kb-board').addEventListener('click',e=>{if(Date.now()-(kDrag?.end||0)<300)re
  PG.addEventListener('touchcancel',reset,{passive:true})}
 
 /* ---------- paramètres cachés (appui long sur l'heure) ---------- */
-let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'57'+' · '+location.host;status(S.canW?'':'');
+let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'58'+' · '+location.host;status(S.canW?'':'');
  fx($('.set-card'),{opacity:[0,1],scale:[.92,1],y:[20,0]},{stiffness:340,damping:24})}
 function closeSettings(then){if(!$('#settings').hidden)ovClose('settings',then);else then&&then()}
 $('#set-x').addEventListener('click',()=>closeSettings());
@@ -959,7 +965,7 @@ $('#fs').addEventListener('click',async()=>{try{document.fullscreenElement?await
 lockUI();rerender();renderWx();
 
 /* ---------- mise à jour automatique : recharge la page quand une nouvelle version est en ligne ---------- */
-{const APPV='57';
+{const APPV='58';
  async function chk(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j.v&&j.v!==APPV&&!editing&&$('#vo').hidden&&!document.querySelector('textarea:focus,input:focus')){location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash)}}catch(e){}}
  setInterval(chk,3*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setTimeout(chk,4000)}
@@ -1072,4 +1078,4 @@ $('#tv-screen').addEventListener('click',e=>{if(e.target.id==='tv-stop'){tvCur=n
 function tvLeave(){if(tvCur&&tvCur.yt){const f=$('#tv-screen iframe');if(f)f.remove();tvCur=null;$('#tv-screen').innerHTML='<div class="tv-idle"><span>📺</span><b>Choisis une chaîne</b><small>Comme sur la télécommande : touche un numéro.</small></div>';document.querySelectorAll('.tv-ch.on').forEach(b=>b.classList.remove('on'))}}
 
 window.__st=()=>({page:curPage,org:editing,okd:OKD,micOn:wOn,vo:!$('#vo').hidden,recette:!!SHEET,param:!$('#settings').hidden});
-window.__V='57';window.__ok=true;
+window.__V='58';window.__ok=true;
