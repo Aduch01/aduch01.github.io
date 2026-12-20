@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=63';
+import {PLACE} from './config.js?v=64';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -321,10 +321,36 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!ARaf&&AK
 {const wc=document.getElementById('wxcard');const rd=()=>{const s=wc?.dataset.sky;if(s&&!AFromApp){const h=new Date().getHours();setAmb(s==='cloud'&&(h<7||h>=18)?'nightcloud':s)}};
  if(wc){new MutationObserver(rd).observe(wc,{attributes:true,attributeFilter:['data-sky']});rd()}}
 if(!AK)setAmb(new Date().getHours()>=18||new Date().getHours()<7?'night':'cloud');
+
+/* =====================================================================
+   ACCUEIL : cartes Radio et Télé (pilotent les vraies pages)
+   ===================================================================== */
+{const HR=$('#h-radio'),HT=$('#h-tv');
+ if(HR){HR.innerHTML=`<div class="hr-top"><div class="hr-f"><b id="hr-f">--.-</b><small>MHz</small></div><div class="hr-n"><b id="hr-n">Éteinte</b><small id="hr-s"></small></div></div>
+  <canvas class="hr-vu" id="hr-vu" aria-hidden="true"></canvas>
+  <div class="hr-ctl"><button type="button" class="hr-b" data-hr="down" aria-label="Station précédente">⏮</button><button type="button" class="hr-b hr-pw" data-hr="power" aria-label="Allumer ou éteindre"><svg viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><button type="button" class="hr-b" data-hr="up" aria-label="Station suivante">⏭</button></div>
+  <div class="hr-pre" id="hr-pre"></div>`;
+  HR.addEventListener('click',e=>{const b=e.target.closest('[data-hr],[data-hp]');if(!b)return;
+   if(b.dataset.hr)$({power:'#rd-power',up:'#rd-up',down:'#rd-down'}[b.dataset.hr])?.click();
+   else document.querySelectorAll('#rd-presets .rd-pre')[+b.dataset.hp]?.click();setTimeout(hrSync,60)});
+  let lastPre='';
+  function hrSync(){const on=$('#rd-box')?.classList.contains('on');HR.classList.toggle('on',!!on);
+   $('#hr-f').textContent=$('#rd-f')?.textContent||'--.-';$('#hr-n').textContent=$('#rd-name')?.textContent||'';$('#hr-s').textContent=$('#rd-state')?.textContent||'';
+   const P=[...document.querySelectorAll('#rd-presets .rd-pre')].slice(0,6),k=P.map(b=>b.className+b.textContent).join('|');
+   if(k!==lastPre){lastPre=k;$('#hr-pre').innerHTML=P.map((b,i)=>`<button type="button" data-hp="${i}" class="${b.classList.contains('on')?'on':''}">${esc(b.querySelector('b')?.textContent||'')}</button>`).join('')}}
+  setInterval(()=>{if(!document.hidden&&curPg()==='home')hrSync()},500);hrSync();
+  const mv=$('#hr-vu'),mc=mv.getContext('2d');
+  (function vu(){requestAnimationFrame(vu);if(curPg()!=='home')return;const src=$('#rd-vu');const W=mv.clientWidth,H=mv.clientHeight;if(!W)return;const d=Math.min(2,devicePixelRatio||1);
+   if(mv.width!==Math.round(W*d)){mv.width=Math.round(W*d);mv.height=Math.round(H*d)}mc.setTransform(1,0,0,1,0,0);mc.clearRect(0,0,mv.width,mv.height);
+   if(src&&src.width&&HR.classList.contains('on')){const sw=src.width*(1-Math.min(150,src.clientWidth*.24)/src.clientWidth)-20*d;try{mc.drawImage(src,0,0,sw,src.height-12*d,0,0,mv.width,mv.height)}catch(e){}}
+   else{mc.fillStyle='rgba(48,220,90,.08)';const n=28,g=3*d,bw=(mv.width-g*(n-1))/n;for(let i=0;i<n;i++)for(let j=0;j<8;j++)mc.fillRect(i*(bw+g),mv.height-(j+1)*mv.height/8+1,bw,mv.height/8-2)}})()}
+ if(HT){const fill=()=>{const B=[...document.querySelectorAll('#tv-grid .tv-ch')].slice(0,12);if(!B.length)return setTimeout(fill,500);
+   HT.innerHTML=`<div class="ht-grid">${B.map(b=>`<button type="button" data-ht="${b.dataset.tv}" style="${b.getAttribute('style')||''}"><span>${b.dataset.tv}</span><b>${esc(b.querySelector('b')?.textContent||'')}</b></button>`).join('')}</div>`};
+  fill();HT.addEventListener('click',e=>{const b=e.target.closest('[data-ht]');if(!b)return;location.hash='#tv';setTimeout(()=>document.querySelector(`#tv-grid .tv-ch[data-tv="${b.dataset.ht}"]`)?.click(),700)})}}
 /* =====================================================================
    démarrage + rafraîchissements
    ===================================================================== */
-const curPg=()=>{const pg=$('#pager');if(!pg)return '';const i=Math.round(pg.scrollLeft/Math.max(1,pg.clientWidth));return pg.children[i]?.dataset.page||''};
+function curPg(){const pg=$('#pager');if(!pg)return '';const i=Math.round(pg.scrollLeft/Math.max(1,pg.clientWidth));return pg.children[i]?.dataset.page||''}
 let labOk=false,radOk=false;
 function onPage(){const k=curPg();
  if(k==='labo'&&!labOk){labOk=true;lbRun()}
