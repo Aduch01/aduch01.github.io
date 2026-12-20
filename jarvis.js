@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=68';
+import {PLACE} from './config.js?v=69';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -186,7 +186,7 @@ function renderChart(){const e=E,W=720,Hh=220,pad=[34,10,24,36];const X=h=>pad[3
  $('#en-stats').innerHTML=[['Produit',f1(e.prod)+' kWh','sur '+f1(tot)+' prévus'],['Consommé',f1(e.cons)+' kWh',''],['Autonomie',f0(clamp(indep,0,100))+' %','sans le réseau'],['Autoconsommation',f0(clamp(auto,0,100))+' %','du solaire utilisé'],['Économie du jour',f1(gain).replace(',',',')+' €','à '+String(SET.prix).replace('.',',')+' €/kWh']].map(([a,b,c])=>`<div class="jv-stat"><small>${a}</small><b>${b}</b><span>${c}</span></div>`).join('')}
 function renderSetup(){$('#en-setup').innerHTML=`<div class="en-set"><label>Panneaux (kWc)<input type="number" min="0.5" max="100" step="0.5" id="en-kwc" value="${SET.kwc}"></label><label>Batterie (kWh)<input type="number" min="1" max="200" step="0.5" id="en-kwh" value="${SET.kwh}"></label><label>Prix du kWh (€)<input type="number" min="0.05" max="1" step="0.01" id="en-prix" value="${SET.prix}"></label></div><div class="hint">Le soleil vient de la météo réelle de ${esc(PLACE.name)}. Les valeurs de la batterie sont simulées tant qu'aucun onduleur n'est branché (Huawei, Enphase, Victron, SMA… se connectent ensuite).</div>`}
 $('#en-setup').addEventListener('change',e=>{const v=+e.target.value;if(!(v>0))return;if(e.target.id==='en-kwc')SET.kwc=v;if(e.target.id==='en-kwh')SET.kwh=v;if(e.target.id==='en-prix')SET.prix=v;store.set('jv-pv',SET);tickEnergy()});
-function tickEnergy(){E=simDay();if(curPg()==='energie'){renderFlow();renderBatt();renderChart()}renderCore()}
+function tickEnergy(){E=simDay();if(curPg()==='energie'){renderFlow();renderBatt();renderChart();if(!pvPlay)renderPv()}renderCore()}
 
 /* =====================================================================
    NOYAU de l'accueil (réacteur)
@@ -372,6 +372,70 @@ if(!AK)setAmb(new Date().getHours()>=18||new Date().getHours()<7?'night':'cloud'
  $('#bx-items').addEventListener('click',e=>{const b=e.target.closest('[data-bs]');if(!b)return;sym=MK[tab][+b.dataset.bs];document.querySelectorAll('.bx-it').forEach((x,i)=>x.classList.toggle('on',i===+b.dataset.bs));chart();if(innerWidth<900)$('#bx-graph').scrollIntoView({behavior:'smooth',block:'center'})});
  $('#bx-int').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;intv=b.dataset.i;document.querySelectorAll('#bx-int button').forEach(x=>x.classList.toggle('on',x===b));chart()});
  window.__bxOpen=()=>{if(!built){built=true;items();chart()}}}
+
+/* =====================================================================
+   ÉNERGIE : 4 panneaux plein sud, inclinés selon le soleil et la météo du jour
+   ===================================================================== */
+function sunPos(date){const d=Math.floor((date-new Date(date.getFullYear(),0,0))/864e5),r=Math.PI/180;
+ const decl=23.44*Math.sin(2*Math.PI*(284+d)/365),B=2*Math.PI*(d-81)/364,eot=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B);
+ const utc=date.getUTCHours()*60+date.getUTCMinutes()+date.getUTCSeconds()/60,sol=utc+4*PLACE.lon+eot,H=(sol/4-180)*r,la=PLACE.lat*r,de=decl*r;
+ const el=Math.asin(Math.sin(la)*Math.sin(de)+Math.cos(la)*Math.cos(de)*Math.cos(H));
+ let az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(la)-Math.tan(de)*Math.cos(la))/r+180;return {el:el/r,az}}
+let pvH=null,pvPlay=0;
+function pvTilt(el,k){if(el<=0)return [0,'Nuit : panneaux à plat, en veille'];
+ if(k==='storm')return [5,'Orage : position de sécurité, presque à plat'];
+ if(k==='snow')return [62,'Neige : panneaux bien relevés pour que la neige glisse'];
+ if(k==='rain'||k==='cloud'||k==='fog'||k==='nightcloud')return [18,'Ciel couvert : inclinaison faible pour capter la lumière du ciel'];
+ const t=clamp(90-el,15,75);return [t,'Plein soleil : inclinaison face au soleil']}
+function renderPv(){const box=$('#pv-scene');if(!box)return;const now=new Date(),h=pvH??(now.getHours()+now.getMinutes()/60);
+ const dt=new Date(now);dt.setHours(Math.floor(h),Math.round((h%1)*60),0,0);const sp=sunPos(dt),k=AK||'cloud';
+ const night=sp.el<=0,[tilt,why]=pvTilt(sp.el,night?'night':k),r=Math.PI/180;
+ const W=720,Hh=320,hy=236;const sx=W/2+clamp((sp.az-180)/125,-1.1,1.1)*320,sy=hy-Math.max(-.2,sp.el)/68*190;
+ /* trajectoire du soleil du jour */
+ const arc=[];for(let m=0;m<=1440;m+=20){const d2=new Date(now);d2.setHours(0,m,0,0);const p=sunPos(d2);if(p.el>-2)arc.push(`${(W/2+clamp((p.az-180)/125,-1.1,1.1)*320).toFixed(1)},${(hy-p.el/68*190).toFixed(1)}`)}
+ const day=!night,dark=k==='storm'||k==='rain'||k==='nightcloud',sky=night?['#050816','#101a3a']:k==='sun'?(sp.el<12?['#2a3a7a','#ff9a5a']:['#1f6fd6','#8fd3ff']):k==='snow'?['#6f8fb0','#c9dbec']:k==='fog'?['#6d7686','#aab3c0']:dark?['#2a3346','#55627a']:['#4a6d98','#9bb7d4'];
+ const pv=pvAt(h),per=pv/4,cloudy=k!=='sun'&&day;
+ const panels=[150,290,430,570].map((cx,i)=>{const cy=196,L=118,t=tilt*r;
+  const depth=Math.sin(t)*54+6,face=Math.cos(t)*20+depth; // vue de face (côté sud) légèrement en plongée
+  const yb=cy+face*.35,yt=cy-face*.65,w=L,sh=8;
+  const gl=day?clamp(pv/Math.max(.5,SET.kwc*.8),0,1):0;
+  const cells=[];for(let c=1;c<6;c++){const x=cx-w/2+w*c/6;cells.push(`M${x.toFixed(1)} ${yb.toFixed(1)}L${(x).toFixed(1)} ${yt.toFixed(1)}`)}
+  for(let rr=1;rr<3;rr++){const y=yb+(yt-yb)*rr/3;cells.push(`M${cx-w/2} ${y.toFixed(1)}L${cx+w/2} ${y.toFixed(1)}`)}
+  return `<g class="pv-p">
+   <rect x="${cx-3}" y="${cy}" width="6" height="${hy+24-cy}" fill="#59606e"/><rect x="${cx-14}" y="${hy+20}" width="28" height="7" rx="2" fill="#3c414c"/>
+   <path d="M${cx-w/2} ${yb+sh}L${cx+w/2} ${yb+sh}L${cx+w/2} ${yt+sh*.4}L${cx-w/2} ${yt+sh*.4}Z" fill="#1b1f2a"/>
+   <path d="M${cx-w/2} ${yb}L${cx+w/2} ${yb}L${cx+w/2} ${yt}L${cx-w/2} ${yt}Z" fill="url(#pv-cell)" stroke="#c9d3e6" stroke-width="2"/>
+   <path d="${cells.join('')}" stroke="rgba(190,210,255,.35)" stroke-width="1"/>
+   <path d="M${cx-w/2} ${yb}L${cx+w/2} ${yb}L${cx+w/2} ${yt}L${cx-w/2} ${yt}Z" fill="url(#pv-glint)" opacity="${(.15+gl*.85).toFixed(2)}" class="pv-gl" style="animation-delay:${-i*.7}s"/>
+   <text x="${cx}" y="${hy+48}" class="pv-kw">${day&&per>0.005?kW(per):'—'}</text></g>`}).join('');
+ const clouds=(cloudy||k==='nightcloud')?[0,1,2,3].map(i=>`<g class="pv-cl" style="animation-duration:${38+i*9}s;animation-delay:${-i*11}s"><ellipse cx="${80+i*170}" cy="${50+(i%2)*34}" rx="70" ry="22" fill="rgba(235,240,250,${dark?.35:.6})"/><ellipse cx="${115+i*170}" cy="${40+(i%2)*34}" rx="46" ry="24" fill="rgba(235,240,250,${dark?.35:.6})"/></g>`).join(''):'';
+ const rain=(k==='rain'||k==='storm')?`<g class="pv-rain">${Array.from({length:60},(_,i)=>`<line x1="${(i*37)%W}" y1="${(i*53)%hy}" x2="${(i*37)%W-6}" y2="${(i*53)%hy+16}"/>`).join('')}</g>`:'';
+ const snow=k==='snow'?`<g class="pv-snow">${Array.from({length:50},(_,i)=>`<circle cx="${(i*47)%W}" cy="${(i*61)%hy}" r="${1.5+(i%3)}"/>`).join('')}</g>`:'';
+ const stars=night?Array.from({length:40},(_,i)=>`<circle cx="${(i*97)%W}" cy="${(i*43)%(hy-40)}" r="${.6+(i%3)*.5}" fill="#fff" opacity="${.3+(i%4)*.15}"/>`).join(''):'';
+ const beams=day&&k==='sun'?[150,290,430,570].map(cx=>`<path d="M${sx} ${sy}L${cx-50} 200L${cx+50} 200Z" fill="url(#pv-beam)"/>`).join(''):'';
+ box.innerHTML=`<svg viewBox="0 0 ${W} ${Hh}" class="pv-svg" role="img" aria-label="Quatre panneaux solaires orientés plein sud"><defs>
+  <linearGradient id="pv-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
+  <linearGradient id="pv-cell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3f8f"/><stop offset="1" stop-color="#0a1a44"/></linearGradient>
+  <linearGradient id="pv-glint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#bfe6ff" stop-opacity=".0"/><stop offset=".5" stop-color="#e8f6ff" stop-opacity=".75"/><stop offset=".55" stop-color="#bfe6ff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="pv-beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0" stop-opacity=".22"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></linearGradient>
+  <radialGradient id="pv-sun"><stop offset="0" stop-color="#fffbe6"/><stop offset=".35" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff9f0a" stop-opacity="0"/></radialGradient>
+  <linearGradient id="pv-grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${night?'#0d1a14':k==='snow'?'#e6eef7':'#3f7a3a'}"/><stop offset="1" stop-color="${night?'#050b08':k==='snow'?'#b9c8d8':'#24502a'}"/></linearGradient></defs>
+  <rect width="${W}" height="${hy}" fill="url(#pv-sky)"/>${stars}
+  ${arc.length?`<polyline points="${arc.join(' ')}" fill="none" stroke="rgba(255,255,255,.28)" stroke-dasharray="3 6"/>`:''}
+  ${night?`<circle cx="${W*.82}" cy="60" r="16" fill="#eef2ff"/><circle cx="${W*.82+7}" cy="54" r="14" fill="${sky[0]}"/>`:`<circle cx="${sx}" cy="${sy}" r="${k==='sun'?46:34}" fill="url(#pv-sun)" class="pv-sun" opacity="${k==='sun'?1:.55}"/><circle cx="${sx}" cy="${sy}" r="13" fill="#fffbe6" opacity="${k==='sun'?1:.6}"/>`}
+  ${beams}${clouds}
+  <path d="M0 ${hy}Q180 ${hy-14} 360 ${hy-4}T${W} ${hy-10}V${Hh}H0Z" fill="url(#pv-grass)"/>
+  <text x="${W-14}" y="${hy+10}" class="pv-s" text-anchor="end">S ↓ plein sud</text>
+  ${panels}${rain}${snow}
+  <g class="pv-badge"><rect x="12" y="12" width="150" height="46" rx="12" fill="rgba(5,10,30,.55)"/><text x="24" y="31" class="pv-b1">Inclinaison ${Math.round(tilt)}°</text><text x="24" y="49" class="pv-b2">${night?'Soleil couché':'Soleil à '+Math.round(sp.el)+'° de haut'}</text></g>
+ </svg>`;
+ $('#pv-info').textContent=why+' · '+(day?kW(pv)+' au total':'pas de production');
+ $('#pv-hl').textContent=String(Math.floor(h)).padStart(2,'0')+':'+String(Math.round((h%1)*60)%60).padStart(2,'0');
+ const rg=$('#pv-h');if(rg&&document.activeElement!==rg)rg.value=h}
+$('#pv-h')?.addEventListener('input',e=>{pvH=+e.target.value;stopPv();renderPv()});
+$('#pv-now')?.addEventListener('click',()=>{pvH=null;stopPv();renderPv()});
+function stopPv(){cancelAnimationFrame(pvPlay);pvPlay=0;$('#pv-play').textContent='▶ Voir la journée'}
+$('#pv-play')?.addEventListener('click',()=>{if(pvPlay){stopPv();return}pvH=5;$('#pv-play').textContent='■ Stop';let last=0;const step=t=>{if(t-last>60){last=t;pvH+=.12;if(pvH>21.5){stopPv();pvH=null}renderPv()}if(pvPlay)pvPlay=requestAnimationFrame(step)};pvPlay=requestAnimationFrame(step)});
 /* =====================================================================
    démarrage + rafraîchissements
    ===================================================================== */

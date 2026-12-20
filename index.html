@@ -14,8 +14,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=68">
-<link rel="stylesheet" href="jarvis.css?v=68">
+<link rel="stylesheet" href="style.css?v=69">
+<link rel="stylesheet" href="jarvis.css?v=69">
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -226,6 +226,8 @@
       <section class="plate jv-hud"><h2>Flux en direct<span class="jv-sub" id="en-now"></span></h2><div id="en-flow"></div></section>
       <section class="plate jv-hud"><h2>Batterie</h2><div id="en-batt"></div></section>
     </div>
+    <section class="plate jv-hud pv-sec"><h2>Mes panneaux<span class="jv-sub" id="pv-info"></span></h2><div id="pv-scene" class="pv-scene"></div>
+      <div class="pv-ctl"><button type="button" class="chip" id="pv-play">▶ Voir la journée</button><input type="range" id="pv-h" min="0" max="24" step="0.05" aria-label="Heure"><b id="pv-hl">--:--</b><button type="button" class="chip" id="pv-now">Maintenant</button></div></section>
     <section class="plate jv-hud"><h2>Aujourd'hui<span class="jv-sub">production, consommation, batterie</span></h2><div id="en-chart"></div><div class="jv-stats" id="en-stats"></div></section>
     <section class="plate jv-hud"><h2>Mon installation</h2><div id="en-setup"></div></section>
   </div></section>
@@ -409,14 +411,14 @@ function nm(e){if(!e||!e.tagName)return'?';var s=e.tagName.toLowerCase();if(e.id
 (function loop(t){lag=Math.max(lag*0.95,t-last);last=t;requestAnimationFrame(loop)})(performance.now());
 function draw(){if(!P){P=document.createElement('div');P.setAttribute('style','position:fixed;left:6px;right:6px;bottom:6px;z-index:999999;background:rgba(0,0,0,.88);color:#7CFC9A;font:11px/1.35 monospace;padding:8px 10px;border-radius:10px;pointer-events:none;max-height:48vh;overflow:hidden;white-space:pre-wrap');document.body.appendChild(P)}
  var st={};try{st=window.__st?window.__st():{app:'PAS DÉMARRÉE'}}catch(e){st={err:String(e)}}
- P.textContent='DIAG v68'+' · '+innerWidth+'x'+innerHeight+' · '+(navigator.userAgent.match(/Chrome\/[\d]+|Android [\d.]+|Version\/[\d.]+/g)||[]).join(' ')+'\nappli démarrée: '+(window.__ok?'oui':'NON')+' · gel max: '+Math.round(lag)+' ms\nétat: '+JSON.stringify(st)+'\nerreurs: '+((window.__E||[]).slice(-3).join(' | ')||'aucune')+'\n— derniers touchers —\n'+hist.map(function(x){return x.s+'\n   → '+x.ev.join(', ')}).join('\n')}
+ P.textContent='DIAG v69'+' · '+innerWidth+'x'+innerHeight+' · '+(navigator.userAgent.match(/Chrome\/[\d]+|Android [\d.]+|Version\/[\d.]+/g)||[]).join(' ')+'\nappli démarrée: '+(window.__ok?'oui':'NON')+' · gel max: '+Math.round(lag)+' ms\nétat: '+JSON.stringify(st)+'\nerreurs: '+((window.__E||[]).slice(-3).join(' | ')||'aucune')+'\n— derniers touchers —\n'+hist.map(function(x){return x.s+'\n   → '+x.ev.join(', ')}).join('\n')}
 setInterval(draw,500);
 function rec(n,e){if(n==='touchstart'){var t=e.touches[0];cur={s:nm(e.target)+' | dessous: '+(document.elementsFromPoint?document.elementsFromPoint(t.clientX,t.clientY):[]).slice(0,3).map(nm).join(' > '),ev:[]};hist.push(cur);if(hist.length>4)hist.shift()}
  if(cur)cur.ev.push(n+(e.defaultPrevented?'(annulé)':'')+(n==='click'?':'+nm(e.target):''));draw()}
 ['touchstart','touchend','pointerdown','pointerup','pointercancel','click'].forEach(function(n){document.addEventListener(n,function(e){setTimeout(function(){rec(n,e)},0)},{capture:true,passive:true})});
 })();
 </script>
-<script type="module" src="app.js?v=68"></script>
-<script type="module" src="jarvis.js?v=68"></script>
+<script type="module" src="app.js?v=69"></script>
+<script type="module" src="jarvis.js?v=69"></script>
 </body>
 </html>

@@ -338,3 +338,22 @@
 .bx-chart{display:flex;flex-direction:column;padding:14px!important;min-height:520px}
 .bx-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}.bx-head b{font-size:22px;margin-right:auto}
 .bx-graph{flex:1;min-height:460px;border-radius:14px;overflow:hidden}
+
+/* ---------- énergie : panneaux plein sud ---------- */
+.pv-scene{border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.1)}
+.pv-svg{display:block;width:100%;height:auto}
+.pv-kw{fill:#fff;font:600 13px var(--mono);text-anchor:middle;paint-order:stroke;stroke:rgba(0,0,0,.5);stroke-width:3px}
+.pv-s{fill:rgba(255,255,255,.75);font:600 12px Inter,system-ui;paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:3px}
+.pv-b1{fill:#fff;font:700 14px Inter,system-ui}.pv-b2{fill:rgba(255,255,255,.7);font:12px Inter,system-ui}
+.pv-gl{animation:pvgl 4.5s ease-in-out infinite}
+@keyframes pvgl{0%,100%{opacity:.15}50%{opacity:.9}}
+.pv-sun{animation:beat 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.pv-cl{animation:pvcl 40s linear infinite}
+@keyframes pvcl{from{transform:translateX(-260px)}to{transform:translateX(780px)}}
+.pv-rain line{stroke:rgba(200,225,255,.55);stroke-width:1.4;stroke-linecap:round}
+.pv-rain{animation:pvr .5s linear infinite}@keyframes pvr{from{transform:translate(0,-30px)}to{transform:translate(-8px,10px)}}
+.pv-snow circle{fill:#fff;opacity:.85}.pv-snow{animation:pvs 5s linear infinite}@keyframes pvs{from{transform:translateY(-60px)}to{transform:translateY(20px)}}
+.pv-ctl{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.pv-ctl input{flex:1;min-width:140px;accent-color:#ffd23f;height:28px}
+.pv-ctl b{font:600 16px var(--mono);min-width:54px}
+@media(prefers-reduced-motion:reduce){.pv-gl,.pv-cl,.pv-rain,.pv-snow,.pv-sun{animation:none}}
