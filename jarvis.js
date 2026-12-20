@@ -1,0 +1,339 @@
+/* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
+   Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
+import {PLACE} from './config.js?v=62';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const f0=n=>Math.round(n).toLocaleString('fr-FR');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const hhmm=d=>d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+
+/* =====================================================================
+   MAISON (simulation)
+   ===================================================================== */
+const ICO={
+ light:'<path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3zM9.5 18.5h5M10.5 21h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+ shutter:'<path d="M4 4h16v16H4zM4 8h16M4 12h16M4 16h16" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+ plug:'<path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0zM12 16.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+ heat:'<path d="M12 3c2 3-2 5 0 8M8 5c1.5 2.5-1.5 4 0 6.5M16 5c1.5 2.5-1.5 4 0 6.5M4 15h16v5H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+ lock:'<path d="M6.5 10.5h11v10h-11zM8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+ gate:'<path d="M3 20V6M21 20V6M3 9h18M3 15h18M8 9v6M13 9v6M18 9v6" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+ cam:'<path d="M3 7.5h12v9H3zM15 10.5l6-3v9l-6-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'
+};
+const svgI=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
+const DEF_HOME={v:1,
+ rooms:[
+  {id:'salon',n:'Salon',x:10,y:10,w:200,h:140,t:20.6,dev:[{id:'l1',k:'light',n:'Plafonnier',on:true,lvl:80},{id:'l2',k:'light',n:'Lampe d\'ambiance',on:true,lvl:35},{id:'v1',k:'shutter',n:'Volet baie vitrée',pos:100},{id:'p1',k:'plug',n:'Télévision',on:false,w:110}]},
+  {id:'cuisine',n:'Cuisine',x:210,y:10,w:180,h:100,t:21.1,dev:[{id:'l3',k:'light',n:'Spots',on:false,lvl:100},{id:'l4',k:'light',n:'Îlot',on:false,lvl:70},{id:'p2',k:'plug',n:'Cafetière',on:false,w:900},{id:'v2',k:'shutter',n:'Volet',pos:100}]},
+  {id:'chambre',n:'Chambre',x:210,y:110,w:180,h:140,t:19.2,dev:[{id:'l5',k:'light',n:'Plafonnier',on:false,lvl:60},{id:'l6',k:'light',n:'Chevet',on:false,lvl:25},{id:'v3',k:'shutter',n:'Volet',pos:0}]},
+  {id:'sdb',n:'Salle de bain',x:10,y:150,w:100,h:100,t:22.0,dev:[{id:'l7',k:'light',n:'Miroir',on:false,lvl:100},{id:'p3',k:'heat',n:'Sèche-serviettes',on:false,w:500}]},
+  {id:'garage',n:'Atelier',x:110,y:150,w:100,h:100,t:14.5,dev:[{id:'l8',k:'light',n:'Néons',on:false,lvl:100},{id:'p4',k:'plug',n:'Compresseur',on:false,w:1500},{id:'p5',k:'plug',n:'Chargeur outils',on:false,w:60}]},
+  {id:'ext',n:'Extérieur',x:10,y:258,w:380,h:42,t:null,dev:[{id:'l9',k:'light',n:'Terrasse',on:false,lvl:100},{id:'l10',k:'light',n:'Allée',on:false,lvl:100},{id:'g1',k:'gate',n:'Portail',open:false}]}
+ ],
+ heat:{on:true,set:20.5},alarm:false,cam:true,log:[]};
+let H=store.get('jv-home',null);
+if(!H||H.v!==1)H=structuredClone(DEF_HOME);
+let selRoom=store.get('jv-room','salon');
+const saveH=()=>store.set('jv-home',H);
+const room=id=>H.rooms.find(r=>r.id===id)||H.rooms[0];
+const allDev=()=>H.rooms.flatMap(r=>r.dev.map(d=>({...d,room:r})));
+function logIt(t){H.log.unshift({t,at:Date.now()});H.log=H.log.slice(0,30);saveH();renderLog()}
+function lightsOn(){return allDev().filter(d=>d.k==='light'&&d.on).length}
+function homeLoadKW(){let w=0;for(const d of allDev()){if(d.k==='light'&&d.on)w+=12*(d.lvl/100)+3;if((d.k==='plug'||d.k==='heat')&&d.on)w+=d.w||50}
+ if(H.heat.on){const ext=EXT??6;w+=clamp((H.heat.set-ext)*95,0,1800)}return w/1000}
+let EXT=null; // température extérieure réelle (Open-Meteo)
+
+function findDev(id){for(const r of H.rooms){const d=r.dev.find(x=>x.id===id);if(d)return [r,d]}return []}
+function setDev(id,patch,quiet){const [r,d]=findDev(id);if(!d)return;Object.assign(d,patch);saveH();
+ if(!quiet){let t='';if('on' in patch)t=(d.k==='light'?'Lumière ':'')+d.n+' ('+r.n+') '+(d.on?'allumé':'éteint')+(d.k==='light'?'e':'');
+  else if('pos' in patch)t='Volet '+r.n.toLowerCase()+' à '+d.pos+' %';else if('open' in patch)t='Portail '+(d.open?'ouvert':'fermé');if(t)logIt(t)}
+ renderHome()}
+function roomLit(r){const L=r.dev.filter(d=>d.k==='light'&&d.on);return L.length?Math.max(...L.map(d=>d.lvl))/100:0}
+function setRoomLights(r,on){for(const d of r.dev)if(d.k==='light')d.on=on;saveH();logIt((on?'Tout allumé':'Tout éteint')+' : '+r.n.toLowerCase());renderHome()}
+
+const SCENES=[
+ ['depart','Je pars','<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',()=>{for(const d of allDev()){const [,x]=findDev(d.id);if(x.k==='light'||x.k==='plug'||x.k==='heat')x.on=false;if(x.k==='shutter')x.pos=0;if(x.k==='gate')x.open=false}H.alarm=true;H.heat.set=17}],
+ ['retour','Je rentre','<path d="M9 4H5v16h4M14 8l4 4-4 4M18 12H8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',()=>{H.alarm=false;H.heat.set=20.5;H.heat.on=true;const r=room('salon');for(const d of r.dev){if(d.k==='light'){d.on=true;d.lvl=d.id==='l1'?80:40}if(d.k==='shutter')d.pos=100}const n=new Date().getHours();if(n>=17||n<8){findDev('l10')[1].on=true}}],
+ ['nuit','Bonne nuit','<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',()=>{for(const d of allDev()){const [,x]=findDev(d.id);if(x.k==='light')x.on=false;if(x.k==='shutter')x.pos=0;if(x.k==='plug')x.on=false;if(x.k==='gate')x.open=false}const c=findDev('l6')[1];c.on=true;c.lvl=10;H.alarm=true;H.heat.set=18.5}],
+ ['cine','Cinéma','<path d="M3 6h18v12H3zM10 9.5v5l4.5-2.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',()=>{const r=room('salon');for(const d of r.dev){if(d.id==='l1')d.on=false;if(d.id==='l2'){d.on=true;d.lvl=15}if(d.k==='shutter')d.pos=0;if(d.id==='p1')d.on=true}}],
+ ['atelier','Atelier','<path d="M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',()=>{const r=room('garage');for(const d of r.dev)if(d.k==='light'||d.id==='p4')d.on=true}]
+];
+function renderScenes(){$('#mz-scenes').innerHTML=SCENES.map(([k,n,i])=>`<button type="button" class="jv-scene" data-sc="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${i}</svg><span>${n}</span></button>`).join('')}
+$('#mz-scenes').addEventListener('click',e=>{const b=e.target.closest('[data-sc]');if(!b)return;const s=SCENES.find(x=>x[0]===b.dataset.sc);s[3]();saveH();logIt('Scène « '+s[1]+' » lancée');renderHome();b.classList.remove('pulse');void b.offsetWidth;b.classList.add('pulse')});
+
+function renderPlan(){const W=400,Hh=304;
+ const rooms=H.rooms.map(r=>{const lit=roomLit(r),sel=r.id===selRoom,ext=r.id==='ext';
+  const sh=r.dev.find(d=>d.k==='shutter');
+  return `<g class="mz-r${sel?' sel':''}${lit?' lit':''}" data-room="${r.id}" style="--lit:${lit.toFixed(2)}">
+   <rect x="${r.x+3}" y="${r.y+3}" width="${r.w-6}" height="${r.h-6}" rx="${ext?14:10}" class="mz-fill"/>
+   ${lit?`<rect x="${r.x+3}" y="${r.y+3}" width="${r.w-6}" height="${r.h-6}" rx="${ext?14:10}" class="mz-glow"/>`:''}
+   <rect x="${r.x+3}" y="${r.y+3}" width="${r.w-6}" height="${r.h-6}" rx="${ext?14:10}" class="mz-edge"/>
+   ${sh?`<rect x="${r.x+14}" y="${r.y+7}" width="${(r.w-28)}" height="4" rx="2" class="mz-sh"/><rect x="${r.x+14}" y="${r.y+7}" width="${(r.w-28)*sh.pos/100}" height="4" rx="2" class="mz-shv"/>`:''}
+   <text x="${r.x+14}" y="${r.y+(ext?27:32)}" class="mz-n">${esc(r.n)}</text>
+   ${r.t!=null?`<text x="${r.x+14}" y="${r.y+52}" class="mz-t">${f1(r.t)}°</text>`:''}
+   ${r.dev.filter(d=>d.k==='light').map((d,i)=>`<circle cx="${r.x+r.w-18-i*16}" cy="${r.y+(ext?21:24)}" r="5" class="mz-dot${d.on?' on':''}"/>`).join('')}
+  </g>`}).join('');
+ $('#mz-plan').innerHTML=`<svg class="mz-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Plan de la maison"><defs><pattern id="mz-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="rgba(94,240,255,.07)"/></pattern><radialGradient id="mz-lg" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#ffd36e" stop-opacity=".95"/><stop offset="1" stop-color="#ff9f0a" stop-opacity=".25"/></radialGradient></defs><rect width="${W}" height="${Hh}" fill="url(#mz-grid)"/>${rooms}<line class="mz-scan" x1="0" x2="${W}" y1="0" y2="0"/></svg>`;
+ const n=lightsOn();$('#mz-sum').textContent=n?n+' lumière'+(n>1?'s':'')+' allumée'+(n>1?'s':''):'Tout est éteint'}
+let lp=null;
+$('#mz-plan').addEventListener('pointerdown',e=>{const g=e.target.closest('[data-room]');if(!g)return;clearTimeout(lp);lp=setTimeout(()=>{lp='done';const r=room(g.dataset.room);setRoomLights(r,!roomLit(r));navigator.vibrate&&navigator.vibrate(20)},550)});
+['pointerup','pointercancel','pointerleave'].forEach(t=>$('#mz-plan').addEventListener(t,()=>{if(lp!=='done')clearTimeout(lp)}));
+$('#mz-plan').addEventListener('click',e=>{const g=e.target.closest('[data-room]');if(!g)return;if(lp==='done'){lp=null;return}selRoom=g.dataset.room;store.set('jv-room',selRoom);renderHome()});
+
+function devCard(d){
+ if(d.k==='light')return `<div class="mz-dev${d.on?' on':''}" data-id="${d.id}"><button type="button" class="mz-tg" data-act="tog">${svgI('light')}</button><div class="mz-dn"><b>${esc(d.n)}</b><small>${d.on?d.lvl+' %':'Éteinte'}</small></div><input type="range" min="5" max="100" step="5" value="${d.lvl}" data-act="lvl" aria-label="Intensité ${esc(d.n)}"></div>`;
+ if(d.k==='shutter')return `<div class="mz-dev${d.pos>0?' on':''}" data-id="${d.id}"><span class="mz-tg">${svgI('shutter')}</span><div class="mz-dn"><b>${esc(d.n)}</b><small>${d.pos===0?'Fermé':d.pos===100?'Ouvert':'Ouvert à '+d.pos+' %'}</small></div><div class="mz-seg"><button type="button" data-act="pos" data-v="0">Fermer</button><button type="button" data-act="pos" data-v="50">½</button><button type="button" data-act="pos" data-v="100">Ouvrir</button></div></div>`;
+ if(d.k==='gate')return `<div class="mz-dev${d.open?' on warn':''}" data-id="${d.id}"><button type="button" class="mz-tg" data-act="gate">${svgI('gate')}</button><div class="mz-dn"><b>${esc(d.n)}</b><small>${d.open?'Ouvert':'Fermé'}</small></div><button type="button" class="chip" data-act="gate">${d.open?'Fermer':'Ouvrir'}</button></div>`;
+ return `<div class="mz-dev${d.on?' on':''}" data-id="${d.id}"><button type="button" class="mz-tg" data-act="tog">${svgI(d.k==='heat'?'heat':'plug')}</button><div class="mz-dn"><b>${esc(d.n)}</b><small>${d.on?f0(d.w)+' W':'Arrêt'}</small></div><button type="button" class="jv-sw${d.on?' on':''}" data-act="tog" aria-label="${esc(d.n)}"><i></i></button></div>`}
+function renderRoom(){const r=room(selRoom);$('#mz-room-t').innerHTML=esc(r.n)+(r.t!=null?`<span class="jv-sub">${f1(r.t)} °C</span>`:'')+`<button type="button" class="chip mz-all" data-all="${r.id}">${roomLit(r)?'Tout éteindre':'Tout allumer'}</button>`;
+ $('#mz-room').innerHTML=r.dev.map(devCard).join('')}
+$('#mz-room-t').addEventListener('click',e=>{const b=e.target.closest('[data-all]');if(b){const r=room(b.dataset.all);setRoomLights(r,!roomLit(r))}});
+$('#mz-room').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.dataset.act==='lvl')return;const id=b.closest('[data-id]').dataset.id,[,d]=findDev(id);
+ if(b.dataset.act==='tog')setDev(id,{on:!d.on});else if(b.dataset.act==='pos')setDev(id,{pos:+b.dataset.v});else if(b.dataset.act==='gate')setDev(id,{open:!d.open})});
+$('#mz-room').addEventListener('input',e=>{if(e.target.dataset.act!=='lvl')return;const id=e.target.closest('[data-id]').dataset.id,[,d]=findDev(id);d.lvl=+e.target.value;d.on=true;e.target.closest('.mz-dev').classList.add('on');e.target.closest('.mz-dev').querySelector('small').textContent=d.lvl+' %';saveH();renderPlan();renderCore()});
+$('#mz-room').addEventListener('change',e=>{if(e.target.dataset.act==='lvl'){const [r,d]=findDev(e.target.closest('[data-id]').dataset.id);logIt(d.n+' ('+r.n+') à '+d.lvl+' %')}});
+
+function insideAvg(){const R=H.rooms.filter(r=>r.t!=null&&r.id!=='garage');return R.reduce((s,r)=>s+r.t,0)/R.length}
+function renderClim(){const s=H.heat.set,a=insideAvg(),p=clamp((s-14)/(26-14),0,1),L=2*Math.PI*70*0.75;
+ $('#mz-clim').innerHTML=`<div class="mz-th"><svg viewBox="0 0 180 160" aria-hidden="true"><defs><linearGradient id="th-g" x1="0" x2="1"><stop offset="0" stop-color="#5ecbff"/><stop offset=".6" stop-color="#ffb020"/><stop offset="1" stop-color="#ff3b5c"/></linearGradient></defs>
+  <circle cx="90" cy="90" r="70" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${L} 999" transform="rotate(135 90 90)"/>
+  <circle cx="90" cy="90" r="70" fill="none" stroke="url(#th-g)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${L*p} 999" transform="rotate(135 90 90)" class="${H.heat.on?'':'off'}"/>
+  <text x="90" y="88" class="th-big">${f1(s)}°</text><text x="90" y="112" class="th-sm">consigne</text></svg>
+  <div class="mz-thb"><button type="button" class="ghost" data-th="-">−</button><button type="button" class="jv-sw${H.heat.on?' on':''}" data-th="on" aria-label="Chauffage"><i></i></button><button type="button" class="ghost" data-th="+">+</button></div></div>
+  <div class="jv-kv"><span>Intérieur</span><b>${f1(a)} °C</b></div><div class="jv-kv"><span>Extérieur (${esc(PLACE.name)})</span><b>${EXT==null?'—':f1(EXT)+' °C'}</b></div><div class="jv-kv"><span>Chauffage</span><b>${H.heat.on?(a<s-.2?'En chauffe':'Maintien'):'Arrêt'}</b></div>`}
+$('#mz-clim').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;const k=b.dataset.th;
+ if(k==='on'){H.heat.on=!H.heat.on;logIt('Chauffage '+(H.heat.on?'allumé':'coupé'))}else{H.heat.set=clamp(Math.round((H.heat.set+(k==='+'?.5:-.5))*2)/2,14,26);clearTimeout(renderClim.t);renderClim.t=setTimeout(()=>logIt('Consigne à '+f1(H.heat.set)+' °C'),900)}
+ saveH();renderClim();renderCore()});
+function renderSecu(){const g=findDev('g1')[1];
+ $('#mz-secu').innerHTML=`<button type="button" class="mz-alarm${H.alarm?' on':''}" data-sec="alarm"><span class="mz-ring"></span>${svgI('lock')}<b>${H.alarm?'Alarme activée':'Alarme désactivée'}</b><small>${H.alarm?'Toucher pour désactiver':'Toucher pour activer'}</small></button>
+ <div class="mz-dev${g.open?' on warn':''}"><span class="mz-tg">${svgI('gate')}</span><div class="mz-dn"><b>Portail</b><small>${g.open?'Ouvert':'Fermé'}</small></div><button type="button" class="chip" data-sec="gate">${g.open?'Fermer':'Ouvrir'}</button></div>
+ <div class="mz-dev${H.cam?' on':''}"><span class="mz-tg">${svgI('cam')}</span><div class="mz-dn"><b>Caméras</b><small>${H.cam?'2 en surveillance':'Coupées'}</small></div><button type="button" class="jv-sw${H.cam?' on':''}" data-sec="cam" aria-label="Caméras"><i></i></button></div>`}
+$('#mz-secu').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(!b)return;const k=b.dataset.sec;
+ if(k==='alarm'){H.alarm=!H.alarm;logIt('Alarme '+(H.alarm?'activée':'désactivée'))}else if(k==='gate'){setDev('g1',{open:!findDev('g1')[1].open});return}else{H.cam=!H.cam;logIt('Caméras '+(H.cam?'activées':'coupées'))}saveH();renderHome()});
+function renderLog(){const L=H.log.length?H.log:[{t:'Systèmes en ligne',at:Date.now()}];$('#mz-log').innerHTML=L.slice(0,9).map(x=>`<li><time>${hhmm(new Date(x.at))}</time>${esc(x.t)}</li>`).join('')}
+function renderHome(){renderPlan();renderRoom();renderClim();renderSecu();renderLog();renderCore()}
+/* les températures bougent doucement vers la consigne */
+function tickHome(){const ext=EXT??6;for(const r of H.rooms){if(r.t==null)continue;const tgt=r.id==='garage'?ext+8:(H.heat.on?H.heat.set+(r.id==='sdb'?1.2:r.id==='chambre'?-1.2:0):ext+9);r.t+= (tgt-r.t)*0.03+(Math.random()-.5)*0.06;r.t=Math.round(r.t*100)/100}saveH()}
+
+/* =====================================================================
+   ÉNERGIE : production solaire calculée sur l'ensoleillement réel
+   ===================================================================== */
+let SET=store.get('jv-pv',{kwc:6,kwh:10,prix:0.25});
+let RAD=null,CLOUD=null,RADT=0; // rayonnement horaire du jour (W/m²)
+async function loadSun(){if(RAD&&Date.now()-RADT<20*60e3)return;
+ try{const u=`https://api.open-meteo.com/v1/forecast?latitude=${PLACE.lat}&longitude=${PLACE.lon}&hourly=shortwave_radiation,cloud_cover&current=temperature_2m,weather_code,is_day&timezone=Europe%2FParis&forecast_days=1`;
+  const r=await fetch(u);const j=await r.json();RAD=j.hourly.shortwave_radiation.map(x=>x||0);CLOUD=j.hourly.cloud_cover;EXT=j.current?.temperature_2m??EXT;RADT=Date.now();if(j.current)ambFromCode(j.current.weather_code,j.current.is_day)}
+ catch(e){if(!RAD){const m=new Date().getMonth(),len=[8.5,10,12,13.5,15,16,15.5,14,12.5,11,9.5,8][m],pk=[300,420,560,680,760,800,800,720,600,450,330,270][m];RAD=Array.from({length:24},(_,h)=>{const x=(h+.5-(13.5-len/2))/len;return x>0&&x<1?pk*Math.sin(Math.PI*x):0})}}}
+const PROFILE=[.32,.28,.26,.26,.27,.3,.5,1.05,.95,.6,.5,.55,.8,.6,.5,.48,.55,.9,1.4,1.55,1.3,1.0,.7,.45];
+const radAt=h=>{if(!RAD)return 0;const i=Math.floor(h),t=h-i;return (RAD[i]||0)*(1-t)+(RAD[Math.min(23,i+1)]||0)*t};
+const pvAt=h=>radAt(h)/1000*SET.kwc*0.82;
+const baseAt=h=>{const i=Math.floor(h)%24,t=h-Math.floor(h);return PROFILE[i]*(1-t)+PROFILE[(i+1)%24]*t};
+/* simulation de la journée, de minuit à maintenant, par pas de 5 min */
+function simDay(){const now=new Date(),hn=now.getHours()+now.getMinutes()/60+now.getSeconds()/3600,cap=SET.kwh,live=homeLoadKW();
+ let soc=cap*0.78,prod=0,cons=0,imp=0,exp=0;const pts=[];const dt=5/60,N=Math.floor(hn/dt);
+ for(let i=0;i<=N;i++){const h=i===N?hn:i*dt;const pv=pvAt(h),near=hn-h<0.5;const load=baseAt(h)*(near?0.6:1)+(near?live:0.35);
+  let bat=0;const sur=pv-load; // + charge / - décharge
+  if(sur>0){bat=Math.min(sur,cap*0.5,(cap-soc)/dt)}else{bat=-Math.min(-sur,cap*0.5,Math.max(0,soc-cap*0.08)/dt)}
+  const grid=load-pv+bat; soc+=bat*dt; prod+=pv*dt; cons+=load*dt; if(grid>0)imp+=grid*dt;else exp+=-grid*dt;
+  if(i%3===0||i===N)pts.push({h,pv,load,soc:soc/cap*100});
+  if(i===N)return {pv,load,bat,grid,soc,socp:soc/cap*100,prod,cons,imp,exp,pts,hn}}
+ return {pv:0,load:live,bat:0,grid:live,soc,socp:soc/cap*100,prod,cons,imp,exp,pts,hn}}
+let E=null;
+function kW(n){return Math.abs(n)<1?f0(Math.abs(n)*1000)+' W':f1(Math.abs(n))+' kW'}
+function renderFlow(){const e=E,act=(v,min=.03)=>Math.abs(v)>min;
+ const node=(x,y,lbl,val,cls,icon)=>`<g class="fl-n ${cls}" transform="translate(${x} ${y})"><circle r="34" class="fl-c"/><circle r="34" class="fl-r"/><g transform="translate(-12 -22) scale(1)">${icon}</g><text y="14" class="fl-v">${val}</text><text y="54" class="fl-l">${lbl}</text></g>`;
+ const line=(x1,y1,x2,y2,on,rev,cls,p)=>`<path d="M${x1} ${y1}L${x2} ${y2}" class="fl-p"/>${on?`<path d="M${x1} ${y1}L${x2} ${y2}" class="fl-a ${cls}${rev?' rev':''}" style="--sp:${(2.4-clamp(p/3,0,1.6)).toFixed(2)}s;stroke-width:${(2+clamp(p,0,4)).toFixed(1)}"/>`:''}`;
+ const sun='<circle cx="12" cy="10" r="5" fill="#ffd23f"/><path d="M12 1v3M12 16v3M3 10h3M18 10h3M5.5 3.5l2 2M16.5 14.5l2 2M5.5 16.5l2-2M16.5 5.5l2-2" stroke="#ffd23f" stroke-width="1.8" stroke-linecap="round"/>';
+ const house='<path d="M12 2 2 10h3v9h14v-9h3z" fill="none" stroke="#5ef0ff" stroke-width="2" stroke-linejoin="round"/>';
+ const bat=`<rect x="4" y="3" width="16" height="17" rx="3" fill="none" stroke="#30d158" stroke-width="2"/><rect x="9" y="0" width="6" height="3" rx="1" fill="#30d158"/><rect x="7" y="${6+11*(1-e.socp/100)}" width="10" height="${11*e.socp/100}" rx="1.5" fill="#30d158"/>`;
+ const grid='<path d="M12 1 6 21M12 1l6 20M8 8h8M7 13h10M5 19h14" fill="none" stroke="#bf9bff" stroke-width="1.8" stroke-linecap="round"/>';
+ const C=[180,130];
+ $('#en-flow').innerHTML=`<svg class="fl-svg" viewBox="0 0 360 270" role="img" aria-label="Flux d'énergie">
+  ${line(70,60,C[0],C[1],act(e.pv),false,'sun',e.pv)}
+  ${line(C[0],C[1],290,60,true,false,'home',e.load)}
+  ${line(70,205,C[0],C[1],act(e.bat),e.bat>0,'bat',Math.abs(e.bat))}
+  ${line(290,205,C[0],C[1],act(e.grid),e.grid<0,'grid',Math.abs(e.grid))}
+  <circle cx="${C[0]}" cy="${C[1]}" r="9" class="fl-hub"/><circle cx="${C[0]}" cy="${C[1]}" r="18" class="fl-hub2"/>
+  ${node(70,60,'Solaire',kW(e.pv),'sun',sun)}${node(290,60,'Maison',kW(e.load),'home',house)}
+  ${node(70,205,e.bat>0.03?'Charge':e.bat<-0.03?'Décharge':'Batterie',kW(e.bat),'bat',bat)}${node(290,205,e.grid>0.03?'Achat réseau':e.grid<-0.03?'Revente':'Réseau',kW(e.grid),'grid',grid)}
+ </svg>`;
+ $('#en-now').textContent=e.pv>0.05?(e.grid<-0.03?'Tu revends du courant':e.bat>0.03?'Le soleil recharge la batterie':'Le soleil alimente la maison'):(e.bat<-0.03?'La maison tourne sur batterie':'Nuit : courant du réseau')}
+function renderBatt(){const e=E,p=e.socp,L=2*Math.PI*78,col=p>50?'#30d158':p>20?'#ffb020':'#ff3b5c';
+ const aut=e.load>0.05?e.soc/e.load:0;
+ $('#en-batt').innerHTML=`<div class="bt"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="78" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="16"/>
+  <circle cx="100" cy="100" r="78" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${L*p/100} ${L}" transform="rotate(-90 100 100)" class="bt-arc" style="filter:drop-shadow(0 0 10px ${col})"/>
+  ${Array.from({length:40},(_,i)=>{const a=i/40*6.283-1.5708;return `<line x1="${100+60*Math.cos(a)}" y1="${100+60*Math.sin(a)}" x2="${100+64*Math.cos(a)}" y2="${100+64*Math.sin(a)}" stroke="${i/40*100<p?col:'rgba(255,255,255,.15)'}" stroke-width="2"/>`}).join('')}
+  <text x="100" y="108" class="bt-big">${Math.round(p)}<tspan class="bt-pc">%</tspan></text><text x="100" y="132" class="bt-sm">${f1(e.soc)} / ${f0(SET.kwh)} kWh</text></svg>
+  <div class="bt-st ${e.bat>0.03?'chg':e.bat<-0.03?'dis':''}">${e.bat>0.03?'⚡ En charge · +'+kW(e.bat):e.bat<-0.03?'Décharge · '+kW(e.bat):p>98?'Pleine':'En veille'}</div>
+  <div class="jv-kv"><span>Autonomie au rythme actuel</span><b>${aut>=1?'≈ '+f0(aut)+' h':aut>0?'≈ '+f0(aut*60)+' min':'—'}</b></div>
+  <div class="jv-kv"><span>Consommation maison</span><b>${kW(e.load)}</b></div></div>`}
+function renderChart(){const e=E,W=720,Hh=220,pad=[34,10,24,36];const X=h=>pad[3]+(W-pad[3]-pad[1])*h/24;
+ const maxP=Math.max(1,SET.kwc*0.9,...e.pts.map(p=>p.load))*1.08;const Y=v=>Hh-pad[2]-(Hh-pad[0]-pad[2])*v/maxP;const Ys=s=>Hh-pad[2]-(Hh-pad[0]-pad[2])*s/100;
+ const P=e.pts;const area=P.length?`M${X(P[0].h)} ${Y(0)}`+P.map(p=>`L${X(p.h).toFixed(1)} ${Y(p.pv).toFixed(1)}`).join('')+`L${X(P[P.length-1].h)} ${Y(0)}Z`:'';
+ const lineL=P.map((p,i)=>`${i?'L':'M'}${X(p.h).toFixed(1)} ${Y(p.load).toFixed(1)}`).join('');
+ const lineS=P.map((p,i)=>`${i?'L':'M'}${X(p.h).toFixed(1)} ${Ys(p.soc).toFixed(1)}`).join('');
+ const fut=[];for(let h=e.hn;h<=24;h+=.25)fut.push(`${fut.length?'L':'M'}${X(h).toFixed(1)} ${Y(pvAt(h)).toFixed(1)}`);
+ const gy=[];for(let v=0;v<=maxP;v+=maxP>6?2:1)gy.push(v);
+ $('#en-chart').innerHTML=`<svg class="ch-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Courbes de la journée"><defs><linearGradient id="ch-pv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd23f" stop-opacity=".75"/><stop offset="1" stop-color="#ff9f0a" stop-opacity=".05"/></linearGradient></defs>
+  ${gy.map(v=>`<line x1="${pad[3]}" x2="${W-pad[1]}" y1="${Y(v)}" y2="${Y(v)}" class="ch-g"/><text x="${pad[3]-6}" y="${Y(v)+4}" class="ch-y">${v}</text>`).join('')}
+  ${[0,3,6,9,12,15,18,21,24].map(h=>`<text x="${X(h)}" y="${Hh-6}" class="ch-x">${h}h</text>`).join('')}
+  <text x="${pad[3]-6}" y="${pad[0]-14}" class="ch-y">kW</text>
+  <path d="${area}" fill="url(#ch-pv)"/><path d="${fut.join('')}" class="ch-fut"/><path d="${lineL}" class="ch-l"/><path d="${lineS}" class="ch-s"/>
+  <line x1="${X(e.hn)}" x2="${X(e.hn)}" y1="${pad[0]-6}" y2="${Hh-pad[2]}" class="ch-now"/><circle cx="${X(e.hn)}" cy="${Y(e.pv)}" r="5" class="ch-dot"/>
+ </svg><div class="ch-leg"><span class="l-pv">Production solaire</span><span class="l-fut">Prévision</span><span class="l-l">Consommation</span><span class="l-s">Batterie (%)</span></div>`;
+ const auto=e.prod>0.05?(e.prod-e.exp)/e.prod*100:0,indep=e.cons>0.05?(1-e.imp/e.cons)*100:0,gain=(e.prod-e.exp)*SET.prix+e.exp*0.1,tot=Array.from({length:96},(_,i)=>pvAt(i/4)/4).reduce((a,b)=>a+b,0);
+ $('#en-stats').innerHTML=[['Produit',f1(e.prod)+' kWh','sur '+f1(tot)+' prévus'],['Consommé',f1(e.cons)+' kWh',''],['Autonomie',f0(clamp(indep,0,100))+' %','sans le réseau'],['Autoconsommation',f0(clamp(auto,0,100))+' %','du solaire utilisé'],['Économie du jour',f1(gain).replace(',',',')+' €','à '+String(SET.prix).replace('.',',')+' €/kWh']].map(([a,b,c])=>`<div class="jv-stat"><small>${a}</small><b>${b}</b><span>${c}</span></div>`).join('')}
+function renderSetup(){$('#en-setup').innerHTML=`<div class="en-set"><label>Panneaux (kWc)<input type="number" min="0.5" max="100" step="0.5" id="en-kwc" value="${SET.kwc}"></label><label>Batterie (kWh)<input type="number" min="1" max="200" step="0.5" id="en-kwh" value="${SET.kwh}"></label><label>Prix du kWh (€)<input type="number" min="0.05" max="1" step="0.01" id="en-prix" value="${SET.prix}"></label></div><div class="hint">Le soleil vient de la météo réelle de ${esc(PLACE.name)}. Les valeurs de la batterie sont simulées tant qu'aucun onduleur n'est branché (Huawei, Enphase, Victron, SMA… se connectent ensuite).</div>`}
+$('#en-setup').addEventListener('change',e=>{const v=+e.target.value;if(!(v>0))return;if(e.target.id==='en-kwc')SET.kwc=v;if(e.target.id==='en-kwh')SET.kwh=v;if(e.target.id==='en-prix')SET.prix=v;store.set('jv-pv',SET);tickEnergy()});
+function tickEnergy(){E=simDay();if(curPg()==='energie'){renderFlow();renderBatt();renderChart()}renderCore()}
+
+/* =====================================================================
+   NOYAU de l'accueil (réacteur)
+   ===================================================================== */
+function renderCore(){const el=$('#jv-core-in');if(!el||!E)return;const n=lightsOn(),p=Math.round(E.socp),a=insideAvg();
+ const msg=H.alarm?'Alarme activée · maison sous surveillance':E.pv>0.05?'Le soleil produit '+kW(E.pv)+' en ce moment':'Tous les systèmes sont opérationnels';
+ if(!el.firstChild){el.innerHTML=`<div class="core"><div class="core-head"><a href="#energie" class="core-orb" aria-label="Énergie"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="co-g"><stop offset="0" stop-color="#e8fdff"/><stop offset=".35" stop-color="#5ef0ff"/><stop offset="1" stop-color="#0b4b8a" stop-opacity="0"/></radialGradient></defs>
+   <circle cx="100" cy="100" r="96" class="co-r0"/><g class="co-spin"><circle cx="100" cy="100" r="86" class="co-r1"/></g><g class="co-spin2"><circle cx="100" cy="100" r="74" class="co-r2"/></g>
+   <circle cx="100" cy="100" r="62" class="co-bt" id="co-bt" transform="rotate(-90 100 100)"/>
+   ${Array.from({length:10},(_,i)=>{const a=i/10*6.283;return `<rect x="96" y="44" width="8" height="16" rx="2" class="co-seg" transform="rotate(${i*36} 100 100)"/>`}).join('')}
+   <circle cx="100" cy="100" r="34" fill="url(#co-g)" class="co-heart"/><circle cx="100" cy="100" r="20" class="co-in"/>
+   </svg><div class="co-pct"><span id="co-pct"></span></div></a>
+   <div class="core-txt"><div class="co-name">J.A.R.V.I.S.<span>Tableau de bord</span></div><div class="co-msg" id="co-msg"></div></div></div>
+   <div class="co-grid"><a href="#energie"><small>Solaire</small><b id="co-pv"></b></a><a href="#energie"><small>Batterie</small><b id="co-bat"></b></a><a href="#maison"><small>Lumières allumées</small><b id="co-li"></b></a><a href="#maison"><small>Intérieur</small><b id="co-t"></b></a></div></div>`}
+ const L=2*Math.PI*62;$('#co-bt').setAttribute('stroke-dasharray',`${L*p/100} ${L}`);
+ $('#co-pct').innerHTML=`${p}<small>%</small>`;$('#co-msg').textContent=msg;$('#co-pv').textContent=kW(E.pv);$('#co-bat').textContent=p+' %';$('#co-li').textContent=n+' / '+allDev().filter(d=>d.k==='light').length;$('#co-t').textContent=f1(a)+' °C';
+ el.querySelector('.core').classList.toggle('alarm',!!H.alarm)}
+
+/* =====================================================================
+   LABO : écrire du code et le voir tourner tout de suite
+   ===================================================================== */
+const TPL={
+ vide:{n:'Page vide',html:'<h1>Salut !</h1>\n<p>Écris ton code ici.</p>',css:'body{font-family:system-ui;background:#0b1020;color:#e8f0ff;padding:24px}',js:"console.log('Prêt.');"},
+ horloge:{n:'Horloge néon',html:'<div id="h">00:00:00</div>',css:'body{margin:0;height:100vh;display:grid;place-items:center;background:#05060f}\n#h{font:200 18vw/1 system-ui;color:#5ef0ff;text-shadow:0 0 12px #5ef0ff,0 0 40px #2b8cff;letter-spacing:-.03em}',js:"const h=document.getElementById('h');\nsetInterval(()=>{h.textContent=new Date().toLocaleTimeString('fr-FR')},250);"},
+ particules:{n:'Particules',html:'<canvas id="c"></canvas>',css:'html,body{margin:0;height:100%;background:#03040a;overflow:hidden}canvas{display:block}',js:"const c=document.getElementById('c'),x=c.getContext('2d');\nlet W,H;const P=[];\nfunction size(){W=c.width=innerWidth;H=c.height=innerHeight}size();onresize=size;\nfor(let i=0;i<140;i++)P.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.7,vy:(Math.random()-.5)*.7});\nlet m={x:-999,y:-999};onpointermove=e=>{m={x:e.clientX,y:e.clientY}};\n(function loop(){x.fillStyle='rgba(3,4,10,.25)';x.fillRect(0,0,W,H);\n for(const p of P){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;\n  const d=Math.hypot(p.x-m.x,p.y-m.y);if(d<120){p.x+=(p.x-m.x)/d*2;p.y+=(p.y-m.y)/d*2}\n  x.fillStyle='#5ef0ff';x.fillRect(p.x,p.y,2,2)}\n for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],d=Math.hypot(a.x-b.x,a.y-b.y);if(d<90){x.strokeStyle='rgba(94,240,255,'+(1-d/90)*.5+')';x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()}}\n requestAnimationFrame(loop)})();"},
+ calc:{n:'Calculatrice',html:'<div class="calc"><div id="ecran">0</div><div class="t"></div></div>',css:'body{margin:0;height:100vh;display:grid;place-items:center;background:#0b1020;font-family:system-ui}\n.calc{width:280px;padding:18px;border-radius:24px;background:#151b33;box-shadow:0 20px 50px #0008}\n#ecran{color:#fff;font-size:42px;text-align:right;padding:10px 6px 18px;overflow:hidden}\n.t{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}\nbutton{height:56px;border:0;border-radius:16px;font-size:22px;background:#232b4d;color:#fff}\nbutton.o{background:#ff9f0a}',js:"const T='C ( ) / 7 8 9 * 4 5 6 - 1 2 3 + 0 . ⌫ ='.split(' '),e=document.getElementById('ecran');let s='';\nfor(const k of T){const b=document.createElement('button');b.textContent=k;if('/*-+='.includes(k))b.className='o';\n b.onclick=()=>{if(k==='C')s='';else if(k==='⌫')s=s.slice(0,-1);else if(k==='='){try{s=String(Function('return ('+s+')')())}catch(x){s='Erreur'}}else s+=k;e.textContent=s||'0'};\n document.querySelector('.t').appendChild(b)}"},
+ api:{n:'Données en direct (API)',html:'<h2>Bitcoin en direct</h2><div id="p">Chargement…</div>',css:'body{font-family:system-ui;background:#0b1020;color:#fff;padding:24px}#p{font-size:48px;color:#ffb020}',js:"async function maj(){\n  const r=await fetch('https://api.coinbase.com/v2/prices/BTC-EUR/spot');\n  const j=await r.json();\n  document.getElementById('p').textContent=Number(j.data.amount).toLocaleString('fr-FR')+' €';\n}\nmaj();setInterval(maj,10000);"}
+};
+let LB=store.get('jv-labo',null);
+if(!LB||!Array.isArray(LB.p)||!LB.p.length){LB={cur:0,p:['horloge','particules','calc'].map((k,i)=>({id:'p'+Date.now()+i,n:TPL[k].n,html:TPL[k].html,css:TPL[k].css,js:TPL[k].js}))}}
+let lbTab='html',lbAuto=store.get('jv-lb-auto',true);
+const proj=()=>LB.p[clamp(LB.cur,0,LB.p.length-1)];
+const saveLB=()=>store.set('jv-labo',LB);
+function renderLbBar(){$('#lb-bar').innerHTML=`<select id="lb-proj" aria-label="Projet">${LB.p.map((p,i)=>`<option value="${i}"${i===LB.cur?' selected':''}>${esc(p.n)}</option>`).join('')}</select>
+ <button class="chip" type="button" data-lb="new">+ Nouveau</button><select id="lb-tpl" aria-label="Modèle"><option value="">Partir d'un modèle…</option>${Object.entries(TPL).map(([k,t])=>`<option value="${k}">${esc(t.n)}</option>`).join('')}</select>
+ <button class="chip" type="button" data-lb="ren">Renommer</button><button class="chip" type="button" data-lb="dl">Télécharger</button><button class="chip" type="button" data-lb="del">Supprimer</button>
+ <span class="lb-sp"></span><label class="lb-auto"><input type="checkbox" id="lb-autoc"${lbAuto?' checked':''}> Direct</label><button class="btn lb-run" type="button" data-lb="run">▶ Lancer</button>`}
+function renderLbTabs(){$('#lb-tabs').innerHTML=['html','css','js'].map(k=>`<button type="button" class="${k===lbTab?'on':''}" data-tab="${k}">${k.toUpperCase()}</button>`).join('');const t=$('#lb-code');t.value=proj()[lbTab];t.dataset.lang=lbTab}
+function lbDoc(p){const hook=`<script>(function(){function s(t,a){try{parent.postMessage({jvlab:1,t:t,m:[].map.call(a,function(x){try{return typeof x==='object'?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}}['log','info','warn','error'].forEach(function(k){var o=console[k];console[k]=function(){s(k,arguments);o.apply(console,arguments)}});window.onerror=function(m,u,l){s('error',[m+' (ligne '+l+')'])}})();<\/script>`;
+ return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${p.css}</style>${hook}</head><body>${p.html}<script>${p.js.replace(/<\/script/gi,'<\\/script')}<\/script></body></html>`}
+function lbRun(){$('#lb-con').innerHTML='';$('#lb-frame').srcdoc=lbDoc(proj())}
+addEventListener('message',e=>{if(!e.data||!e.data.jvlab||e.source!==$('#lb-frame').contentWindow)return;const c=$('#lb-con'),d=document.createElement('div');d.className='c-'+e.data.t;d.textContent=e.data.m;c.appendChild(d);while(c.children.length>80)c.firstChild.remove();c.scrollTop=c.scrollHeight});
+let lbT;
+$('#lb-code').addEventListener('input',e=>{proj()[lbTab]=e.target.value;clearTimeout(lbT);lbT=setTimeout(()=>{saveLB();if(lbAuto)lbRun()},600)});
+$('#lb-code').addEventListener('keydown',e=>{const t=e.target;
+ if(e.key==='Tab'){e.preventDefault();const s=t.selectionStart;t.setRangeText('  ',s,t.selectionEnd,'end');t.dispatchEvent(new Event('input'))}
+ else if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey){const s=t.selectionStart,line=t.value.slice(t.value.lastIndexOf('\n',s-1)+1,s),ind=(line.match(/^\s*/)||[''])[0]+(/[{([>]\s*$/.test(line)?'  ':'');if(ind){e.preventDefault();t.setRangeText('\n'+ind,s,t.selectionEnd,'end');t.dispatchEvent(new Event('input'))}}
+ else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();saveLB();lbRun()}});
+$('#lb-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;lbTab=b.dataset.tab;renderLbTabs()});
+$('#lb-bar').addEventListener('change',e=>{if(e.target.id==='lb-proj'){LB.cur=+e.target.value;saveLB();renderLbTabs();lbRun()}
+ else if(e.target.id==='lb-tpl'&&e.target.value){const t=TPL[e.target.value];LB.p.push({id:'p'+Date.now(),n:t.n,html:t.html,css:t.css,js:t.js});LB.cur=LB.p.length-1;saveLB();renderLbBar();renderLbTabs();lbRun()}
+ else if(e.target.id==='lb-autoc'){lbAuto=e.target.checked;store.set('jv-lb-auto',lbAuto);if(lbAuto)lbRun()}});
+$('#lb-bar').addEventListener('click',e=>{const b=e.target.closest('[data-lb]');if(!b)return;const k=b.dataset.lb,p=proj();
+ if(k==='run'){saveLB();lbRun()}
+ else if(k==='new'){const n=prompt('Nom du nouveau projet ?','Mon projet');if(!n)return;const t=TPL.vide;LB.p.push({id:'p'+Date.now(),n:n.slice(0,40),html:t.html,css:t.css,js:t.js});LB.cur=LB.p.length-1;saveLB();renderLbBar();renderLbTabs();lbRun()}
+ else if(k==='ren'){const n=prompt('Nouveau nom ?',p.n);if(!n)return;p.n=n.slice(0,40);saveLB();renderLbBar()}
+ else if(k==='del'){if(!confirm('Supprimer « '+p.n+' » ? Ce code sera perdu.'))return;LB.p.splice(LB.cur,1);if(!LB.p.length){const t=TPL.vide;LB.p.push({id:'p'+Date.now(),n:t.n,html:t.html,css:t.css,js:t.js})}LB.cur=0;saveLB();renderLbBar();renderLbTabs();lbRun()}
+ else if(k==='dl'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lbDoc({...p,html:p.html,css:p.css,js:p.js}).replace(/<script>\(function\(\)\{function s[\s\S]*?<\/script>/,'')],{type:'text/html'}));a.download=(p.n.normalize('NFD').replace(/[^\w -]/g,'').trim().replace(/\s+/g,'-')||'projet')+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}});
+$('#lb-full').addEventListener('click',async()=>{const f=$('#lb-frame');try{await f.requestFullscreen()}catch(e){$('#lb-main').classList.toggle('big')}});
+
+/* =====================================================================
+   RADAR : veille techno (Hacker News, en direct)
+   ===================================================================== */
+const CATS=[['une','À la une',null],['ia','IA','AI LLM OpenAI Anthropic Gemini model'],['robot','Robots','robot robotics humanoid drone'],['energie','Énergie','battery solar fusion nuclear grid energy'],['auto','Auto','EV electric car Tesla autonomous vehicle'],['puces','Puces','chip semiconductor Nvidia GPU TSMC quantum'],['espace','Espace','SpaceX NASA rocket space satellite moon mars']];
+let rdCat=store.get('jv-rd','une'),rdQ='',rdData=[],rdT=0;
+function rdUrl(){const since=Math.floor(Date.now()/1000)-7*86400;
+ if(rdQ)return `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(rdQ)}&tags=story&numericFilters=created_at_i>${since-23*86400}&hitsPerPage=40`;
+ const c=CATS.find(c=>c[0]===rdCat)||CATS[0];
+ if(!c[2])return 'https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=40';
+ return `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(c[2])}&optionalWords=${encodeURIComponent(c[2])}&tags=story&numericFilters=created_at_i>${since},points>30&hitsPerPage=60`}
+async function loadRadar(force){if(!force&&rdData.length&&Date.now()-rdT<10*60e3){renderRadar();return}
+ $('#rd-list').innerHTML='<li class="rd-load">Balayage en cours…</li>';
+ try{const r=await fetch(rdUrl());const j=await r.json();rdData=(j.hits||[]).filter(h=>h.title).sort((a,b)=>(b.points||0)-(a.points||0)).slice(0,30);rdT=Date.now();renderRadar()}
+ catch(e){$('#rd-list').innerHTML='<li class="rd-load">Pas de connexion au radar pour le moment.</li>'}}
+function ago(t){const m=(Date.now()/1000-t)/60;return m<60?'il y a '+Math.max(1,Math.round(m))+' min':m<1440?'il y a '+Math.round(m/60)+' h':'il y a '+Math.round(m/1440)+' j'}
+function renderCats(){$('#rd-cats').innerHTML=CATS.map(([k,n])=>`<button type="button" data-cat="${k}" class="${k===rdCat&&!rdQ?'on':''}">${n}</button>`).join('')}
+function renderRadar(){const max=Math.max(1,...rdData.map(h=>h.points||0));
+ $('#rd-list').innerHTML=rdData.length?rdData.map((h,i)=>{let dom='';try{dom=h.url?new URL(h.url).hostname.replace(/^www\./,''):'news.ycombinator.com'}catch(e){}
+  const hot=(h.points||0)/max;
+  return `<li class="rd-it" style="--hot:${hot.toFixed(2)}"><span class="rd-rank">${String(i+1).padStart(2,'0')}</span><div class="rd-b"><a href="${esc(h.url||'https://news.ycombinator.com/item?id='+h.objectID)}" target="_blank" rel="noopener noreferrer">${esc(h.title)}</a><small>${esc(dom)} · ${ago(h.created_at_i)} · <a href="https://news.ycombinator.com/item?id=${h.objectID}" target="_blank" rel="noopener noreferrer">${f0(h.num_comments||0)} commentaires</a></small></div><span class="rd-pts"><b>${f0(h.points||0)}</b><i style="width:${Math.round(hot*100)}%"></i></span></li>`}).join(''):'<li class="rd-load">Rien trouvé.</li>';
+ $('#rd-maj').textContent=rdT?'mis à jour à '+hhmm(new Date(rdT)):'';renderScope()}
+function renderScope(){const B=rdData.slice(0,14).map((h,i)=>{const a=(i*137.5)*Math.PI/180,r=30+((h.points||0)%55)+i*2.2;return `<circle cx="${(110+Math.cos(a)*Math.min(r,96)).toFixed(1)}" cy="${(110+Math.sin(a)*Math.min(r,96)).toFixed(1)}" r="${(2.5+Math.min(4,(h.points||0)/250)).toFixed(1)}" class="sc-b" style="animation-delay:${(-(a/(2*Math.PI))*4).toFixed(2)}s"><title>${esc(h.title)}</title></circle>`}).join('');
+ $('#rd-scope').innerHTML=`<svg viewBox="0 0 220 220" class="sc-svg" aria-hidden="true"><defs><linearGradient id="sc-sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1fe0a0" stop-opacity="0"/><stop offset="1" stop-color="#1fe0a0" stop-opacity=".55"/></linearGradient></defs>
+  ${[100,72,44,16].map(r=>`<circle cx="110" cy="110" r="${r}" class="sc-ring"/>`).join('')}<path d="M10 110h200M110 10v200" class="sc-ring"/>
+  <g class="sc-sweep"><path d="M110 110 L210 110 A100 100 0 0 0 180.7 39.3 Z" fill="url(#sc-sw)"/><line x1="110" y1="110" x2="210" y2="110" class="sc-line"/></g>${B}<circle cx="110" cy="110" r="4" fill="#1fe0a0"/></svg>
+  <div class="sc-cap"><b>${rdData.length}</b> signaux détectés</div>`}
+$('#rd-cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;rdCat=b.dataset.cat;rdQ='';$('#rd-q').value='';store.set('jv-rd',rdCat);renderCats();loadRadar(true)});
+let rdQT;$('#rd-q').addEventListener('input',e=>{clearTimeout(rdQT);rdQT=setTimeout(()=>{rdQ=e.target.value.trim();renderCats();loadRadar(true)},700)});
+
+
+/* =====================================================================
+   AMBIANCE : fond d'écran animé de toute l'appli selon la météo du jour
+   ===================================================================== */
+const AMB_C=document.createElement('canvas');AMB_C.className='amb';AMB_C.setAttribute('aria-hidden','true');
+document.querySelector('.aurora')?.after(AMB_C);
+const ac=AMB_C.getContext('2d');let AK='',AP=[],AW=0,AH=0,ARaf=0,AFlash=0,AStar=null,AFromApp=false;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function ambFromCode(c,day){AFromApp=true;let k='cloud';if(c<=1)k='sun';else if(c<=3)k='cloud';else if(c<=48)k='fog';else if(c<=67||(c>=80&&c<=82))k='rain';else if(c<=77||c===85||c===86)k='snow';else if(c>=95)k='storm';
+ if(!day&&(k==='sun'))k='night';if(!day&&k==='cloud')k='nightcloud';setAmb(k)}
+function setAmb(k){if(!k||k===AK)return;AK=k;const R=document.documentElement;R.className=R.className.replace(/\bamb-\S+/g,'').trim();R.classList.add('amb-'+k);ambSize();ambSeed();if(!ARaf&&!RM)ARaf=requestAnimationFrame(ambDraw);if(RM)ambDraw(0)}
+function ambSize(){const d=Math.min(1.5,devicePixelRatio||1);AW=innerWidth;AH=innerHeight;AMB_C.width=AW*d;AMB_C.height=AH*d;ac.setTransform(d,0,0,d,0,0)}
+function ambSeed(){const n={sun:26,cloud:9,nightcloud:9,rain:150,storm:220,snow:130,fog:7,night:160}[AK]||20;
+ AP=Array.from({length:n},(_,i)=>({x:Math.random()*AW,y:Math.random()*AH,v:.4+Math.random(),s:Math.random(),p:Math.random()*6.283,i}))}
+addEventListener('resize',()=>{ambSize();ambSeed()});
+function cloudBlob(x,y,r,a){const g=ac.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(225,232,245,${a})`);g.addColorStop(1,'rgba(225,232,245,0)');ac.fillStyle=g;ac.beginPath();ac.arc(x,y,r,0,7);ac.fill()}
+function ambDraw(t){ARaf=0;if(document.hidden){return}ac.clearRect(0,0,AW,AH);const k=AK,W=AW,H=AH;
+ if(k==='sun'){ // soleil + rayons qui tournent + poussières dorées
+  const sx=W*.86,sy=H*.1,R=Math.max(W,H);ac.save();ac.translate(sx,sy);ac.rotate(t/60000);
+  for(let i=0;i<14;i++){ac.rotate(Math.PI*2/14);const g=ac.createLinearGradient(0,0,R*.9,0);g.addColorStop(0,'rgba(255,214,120,.16)');g.addColorStop(1,'rgba(255,214,120,0)');ac.fillStyle=g;ac.beginPath();ac.moveTo(0,0);ac.lineTo(R*.9,-R*.05);ac.lineTo(R*.9,R*.05);ac.fill()}ac.restore();
+  const g=ac.createRadialGradient(sx,sy,0,sx,sy,R*.35);g.addColorStop(0,'rgba(255,240,190,.55)');g.addColorStop(.25,'rgba(255,190,90,.18)');g.addColorStop(1,'rgba(255,170,60,0)');ac.fillStyle=g;ac.fillRect(0,0,W,H);
+  for(const p of AP){p.y-=.18*p.v;p.x+=Math.sin(t/3000+p.p)*.25;if(p.y<-10){p.y=H+10;p.x=Math.random()*W}const a=.25+.35*Math.abs(Math.sin(t/1500+p.p));ac.fillStyle=`rgba(255,226,150,${a})`;ac.beginPath();ac.arc(p.x,p.y,.8+p.s*1.8,0,7);ac.fill()}}
+ else if(k==='cloud'||k==='nightcloud'||k==='fog'){ // nuages ou brume qui dérivent
+  const fog=k==='fog';for(const p of AP){p.x+=(.08+p.v*.12)*(fog?1.6:1);if(p.x-400>W)p.x=-400;const y=fog?H*(.25+p.i/AP.length*.8):H*(.05+(p.i%5)*.11),r=fog?W*.45:180+p.s*260;
+   if(fog){const g=ac.createLinearGradient(0,y-80,0,y+80);g.addColorStop(0,'rgba(210,220,235,0)');g.addColorStop(.5,`rgba(210,220,235,${.06+p.s*.06})`);g.addColorStop(1,'rgba(210,220,235,0)');ac.fillStyle=g;ac.fillRect(0,y-80,W,160)}
+   else{const a=k==='nightcloud'?.05:.09;cloudBlob(p.x,y,r,a);cloudBlob(p.x+r*.6,y+20,r*.7,a);cloudBlob(p.x-r*.5,y+30,r*.6,a)}}
+  if(k==='nightcloud')ambStars(t,.35)}
+ else if(k==='rain'||k==='storm'){ // pluie en biais + gouttes sur la vitre + éclairs
+  const st=k==='storm';ac.lineCap='round';
+  for(const p of AP){const sp=st?16:11;p.y+=sp+p.v*sp;p.x-=st?4:2;if(p.y>H){p.y=-30;p.x=Math.random()*W*1.15}const l=14+p.v*14;ac.strokeStyle=`rgba(170,205,255,${.12+p.s*.28})`;ac.lineWidth=.8+p.s*1.2;ac.beginPath();ac.moveTo(p.x,p.y);ac.lineTo(p.x-(st?4:2),p.y+l);ac.stroke()}
+  for(let i=0;i<24;i++){const x=(i*137.7%1)*W||((i*373)%W),y=((i*211)%H),r=2+(i%4);ac.fillStyle='rgba(200,225,255,.07)';ac.beginPath();ac.arc((i*397)%W,y,r,0,7);ac.fill()}
+  if(st){if(AFlash<=0&&Math.random()<.004)AFlash=1;if(AFlash>0){ac.fillStyle=`rgba(210,220,255,${AFlash*.35})`;ac.fillRect(0,0,W,H);AFlash-=.06}}}
+ else if(k==='snow'){ // flocons en 3 plans
+  for(const p of AP){const z=.4+p.s;p.y+=.35+z*1.1;p.x+=Math.sin(t/1800+p.p)*.6*z;if(p.y>H+6){p.y=-6;p.x=Math.random()*W}ac.fillStyle=`rgba(255,255,255,${.35+p.s*.55})`;ac.beginPath();ac.arc(p.x,p.y,.8+z*2.4,0,7);ac.fill()}
+  const g=ac.createLinearGradient(0,H*.75,0,H);g.addColorStop(0,'rgba(220,240,255,0)');g.addColorStop(1,'rgba(220,240,255,.08)');ac.fillStyle=g;ac.fillRect(0,0,W,H)}
+ else if(k==='night'){ambStars(t,1);const mx=W*(W>900?.445:.8),my=H*(W>900?.08:.05),g=ac.createRadialGradient(mx,my,0,mx,my,H*.35);g.addColorStop(0,'rgba(200,215,255,.22)');g.addColorStop(1,'rgba(200,215,255,0)');ac.fillStyle=g;ac.fillRect(0,0,W,H);
+  ac.fillStyle='rgba(240,244,255,.9)';ac.beginPath();ac.arc(mx,my,16,0,7);ac.fill();ac.fillStyle='rgba(7,8,22,.92)';ac.beginPath();ac.arc(mx+7,my-5,14,0,7);ac.fill()}
+ if(!RM)ARaf=requestAnimationFrame(ambDraw)}
+function ambStars(t,a){for(const p of AP){const tw=.3+.7*Math.abs(Math.sin(t/1400*p.v+p.p));ac.fillStyle=`rgba(255,255,255,${tw*.75*a})`;ac.beginPath();ac.arc(p.x,p.y*.8,.5+p.s*1.3,0,7);ac.fill()}
+ if(a===1){if(!AStar&&Math.random()<.0025)AStar={x:Math.random()*AW*.7,y:Math.random()*AH*.3,l:0};if(AStar){AStar.l+=.025;const x=AStar.x+AStar.l*300,y=AStar.y+AStar.l*130,g=ac.createLinearGradient(x-90,y-39,x,y);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,`rgba(255,255,255,${.9*(1-AStar.l)})`);ac.strokeStyle=g;ac.lineWidth=1.6;ac.beginPath();ac.moveTo(x-90,y-39);ac.lineTo(x,y);ac.stroke();if(AStar.l>=1)AStar=null}}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!ARaf&&AK&&!RM)ARaf=requestAnimationFrame(ambDraw)});
+/* la météo de l'accueil (déjà calculée par l'appli) a la priorité */
+{const wc=document.getElementById('wxcard');const rd=()=>{const s=wc?.dataset.sky;if(s&&!AFromApp){const h=new Date().getHours();setAmb(s==='cloud'&&(h<7||h>=18)?'nightcloud':s)}};
+ if(wc){new MutationObserver(rd).observe(wc,{attributes:true,attributeFilter:['data-sky']});rd()}}
+if(!AK)setAmb(new Date().getHours()>=18||new Date().getHours()<7?'night':'cloud');
+/* =====================================================================
+   démarrage + rafraîchissements
+   ===================================================================== */
+const curPg=()=>{const pg=$('#pager');if(!pg)return '';const i=Math.round(pg.scrollLeft/Math.max(1,pg.clientWidth));return pg.children[i]?.dataset.page||''};
+let labOk=false,radOk=false;
+function onPage(){const k=curPg();
+ if(k==='labo'&&!labOk){labOk=true;lbRun()}
+ if(k==='radar'&&!radOk){radOk=true;loadRadar()}
+ if(k==='energie')tickEnergy()}
+renderScenes();renderHome();renderSetup();renderLbBar();renderLbTabs();renderCats();renderScope();
+E=simDay();renderCore();loadSun().catch(()=>{}).then(()=>{tickEnergy();renderClim()});
+let pgT;$('#pager')?.addEventListener('scroll',()=>{clearTimeout(pgT);pgT=setTimeout(onPage,180)},{passive:true});
+setTimeout(onPage,300);
+setInterval(()=>{if(document.hidden)return;tickHome();tickEnergy();if(curPg()==='maison'){renderPlan();if(!document.activeElement?.closest('#mz-clim'))renderClim();const r=room(selRoom),sb=$('#mz-room-t .jv-sub');if(sb&&r.t!=null)sb.textContent=f1(r.t)+' °C'}},6000);
+setInterval(()=>{loadSun().then(()=>tickEnergy())},20*60e3);
+document.addEventListener('jv-amb',e=>{AFromApp=true;AK='';setAmb(e.detail)});
