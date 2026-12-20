@@ -3,7 +3,7 @@
 import {initializeApp} from './lib/firebase-app.js';
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from './lib/firebase-firestore.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from './lib/firebase-auth.js';
-import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=55';
+import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=56';
 
 /* état partagé déclaré en premier : évite les erreurs « before initialization » au démarrage */
 var curPage='',firstGo=true,wxKind='',wxP=[],wxRaf=0,wxVis=true,flash=0;
@@ -497,10 +497,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tomenu]');
 var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var MO=null;
 function fxBadge(t,ok){const b=$('#fxinfo');if(b){b.textContent=t;b.classList.toggle('ok',!!ok)}}
-fxBadge(RM?'Version 55 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 55 · chargement des animations…');
+fxBadge(RM?'Version 56 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 56 · chargement des animations…');
 if(!RM){const sc=document.createElement('script');sc.src='lib/motion.js';sc.async=true;
- sc.onerror=()=>fxBadge('Version 55 · animations non chargées (connexion ?)');
- sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 55 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 55 · animations non chargées')};document.head.appendChild(sc)}
+ sc.onerror=()=>fxBadge('Version 56 · animations non chargées (connexion ?)');
+ sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 56 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 56 · animations non chargées')};document.head.appendChild(sc)}
 const SPR={type:'spring',stiffness:420,damping:28};
 function fx(el,kf,o){if(!MO||!el)return null;try{return MO.animate(el,kf,{type:'spring',stiffness:420,damping:28,...o})}catch(e){return null}}
 function fxView(v){if(!MO||!v)return;
@@ -687,6 +687,7 @@ const owner=()=>{if(S.canW)return true;say('Seul le propriétaire connecté peut
 function handle(raw){const t=N(raw);let m;
  if(/\b(desactive|coupe|arrete|eteins)\b.*\b(ok|okay)\s*(duch|douche|dutch)/.test(t)){OKD=false;try{localStorage.setItem('okduch','0')}catch(e){}wakeStop();say('Ok Duch est désactivé. Le bouton micro reste disponible.');setTimeout(voClose,2500);return}
  if(/^(aide|help|que sais-tu faire|qu'est-ce que tu sais faire|commandes?)\b/.test(t)){$('#vo-help').hidden=false;say('Voici ce que tu peux me demander.');return}
+ if(/\b(tele|tv|television|chaine)\b/.test(t)||TNT.some(x=>new RegExp('\\b'+N(x.name).replace(/[^a-z0-9 ]/g,'').trim()+'\\b').test(t)&&/\b(mets|regarde|ouvre|chaine)\b/.test(t))){const c=TNT.find(x=>t.includes(N(x.name).replace(/[^a-z0-9 ]/g,'').trim()));nav('tv');if(c)tvShow(c);say(c?c.name+'.':'Voici la télé.');setTimeout(voClose,1500);return}
  if(/\b(radio|mets|ecouter|ecoute)\b/.test(t)&&(/\bradio\b/.test(t)||ST.some(x=>t.includes(N(x.n).replace(/[^a-z0-9 ]/g,'').trim())))){if(/\b(eteins|arrete|coupe|stop)\b/.test(t)){power(false);say('Radio éteinte.');setTimeout(voClose,1200);return}const n=rdVoice(t);say(n?'Voici '+n+'.':'Voici la radio.');setTimeout(voClose,1500);return}
  if(/\b(qu.?est.?ce qu.?on mange|on mange quoi|au menu|menu)\b/.test(t)){const dm=/demain/.test(t)?1:0,x=new Date();x.setDate(x.getDate()+dm);const k=iso(x),sl=/midi/.test(t)?'midi':'soir',v=rpGet(k,sl);
   nav('repas');say(v?`${dm?'Demain':'Aujourd\'hui'} ${sl==='midi'?'midi':'soir'}, c'est ${mealLabel(v)}.`:`Rien de prévu pour ${dm?'demain':'ce'} ${sl}. Touche une case pour choisir.`);setTimeout(voClose,2600);return}
@@ -742,10 +743,10 @@ function lockUI(){for(const s of ['#n-compose','#a-compose','#p-up','#r-compose'
 const PG=$('#pager');
 const pagesEl=()=>[...PG.children];
 /* curPage, firstGo : déclarés en haut du fichier */
-const TITLES={home:'Accueil',meteo:'Météo',recettes:'Recettes',repas:'Repas',radio:'Radio',courses:'Courses',agenda:'Agenda',notes:'Notes',photos:'Photos'};
+const TITLES={home:'Accueil',meteo:'Météo',recettes:'Recettes',repas:'Repas',radio:'Radio',tv:'TV',courses:'Courses',agenda:'Agenda',notes:'Notes',photos:'Photos'};
 function renderDots(){$('#dots').innerHTML=pagesEl().map(p=>`<button type="button" data-dot="${p.dataset.page}" aria-label="${esc(TITLES[p.dataset.page]||p.dataset.page)}" class="${p.dataset.page===curPage?'on':''}"></button>`).join('')}
 $('#dots').addEventListener('click',e=>{const b=e.target.closest('[data-dot]');if(b)goPage(b.dataset.dot)});
-function setActive(k,noUrl){if(k===curPage)return;curPage=k;if(typeof mix==='function')setTimeout(mix,0);if(k==='radio'&&typeof setF==='function')setTimeout(()=>setF(RD.f),30);const hb=$('#homebtn');if(hb)hb.hidden=k==='home';if(k==='home'&&typeof wxDraw==='function'&&!wxRaf&&wxKind)wxRaf=requestAnimationFrame(wxDraw);renderDots();if(k==='courses')$('#cs-fab').hidden=!(Object.keys(CS.sel).length&&innerWidth<900);if(k==='agenda'&&calDay!==TODAY())renderCal();
+function setActive(k,noUrl){if(k===curPage)return;if(curPage==='tv'&&k!=='tv'&&typeof tvLeave==='function')setTimeout(tvLeave,0);curPage=k;if(typeof mix==='function')setTimeout(mix,0);if(k==='radio'&&typeof setF==='function')setTimeout(()=>setF(RD.f),30);const hb=$('#homebtn');if(hb)hb.hidden=k==='home';if(k==='home'&&typeof wxDraw==='function'&&!wxRaf&&wxKind)wxRaf=requestAnimationFrame(wxDraw);renderDots();if(k==='courses')$('#cs-fab').hidden=!(Object.keys(CS.sel).length&&innerWidth<900);if(k==='agenda'&&calDay!==TODAY())renderCal();
  if(!noUrl)syncUrl(k)}
 /* historique : le bouton/geste « retour » de la tablette ou du téléphone ramène à l'accueil, ferme une recette ou une fenêtre */
 const urlFor=h=>h&&h!=='home'?'#'+h:location.pathname+location.search;
@@ -916,7 +917,7 @@ $('#kb-board').addEventListener('click',e=>{if(Date.now()-(kDrag?.end||0)<300)re
  PG.addEventListener('touchcancel',reset,{passive:true})}
 
 /* ---------- paramètres cachés (appui long sur l'heure) ---------- */
-let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'55'+' · '+location.host;status(S.canW?'':'');
+let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'56'+' · '+location.host;status(S.canW?'':'');
  fx($('.set-card'),{opacity:[0,1],scale:[.92,1],y:[20,0]},{stiffness:340,damping:24})}
 function closeSettings(then){if(!$('#settings').hidden)ovClose('settings',then);else then&&then()}
 $('#set-x').addEventListener('click',()=>closeSettings());
@@ -948,7 +949,7 @@ $('#fs').addEventListener('click',async()=>{try{document.fullscreenElement?await
 lockUI();rerender();renderWx();
 
 /* ---------- mise à jour automatique : recharge la page quand une nouvelle version est en ligne ---------- */
-{const APPV='55';
+{const APPV='56';
  async function chk(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j.v&&j.v!==APPV&&!editing&&$('#vo').hidden&&!document.querySelector('textarea:focus,input:focus')){location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash)}}catch(e){}}
  setInterval(chk,3*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setTimeout(chk,4000)}
@@ -1037,5 +1038,28 @@ renderPre();setVol(RD.vol);setF(RD.f);
 addEventListener('resize',()=>setF(RD.f));
 function rdVoice(t){const s=ST.find(x=>t.includes(N(x.n).replace(/[^a-z0-9 ]/g,'').trim()));nav('radio');if(!RD.on)power(true);if(s){setF(s.f,true);return s.n}return null}
 
+/* ================= TV · TNT ================= */
+const GS=q=>'https://www.google.com/search?q='+encodeURIComponent(q+' en direct gratuit');
+const TNT=[[1,'TF1','https://www.tf1.fr/tf1/direct','#1f6bff'],[2,'France 2','https://www.france.tv/france-2/direct.html','#e4002b'],[3,'France 3','https://www.france.tv/france-3/direct.html','#0067b9'],
+ [4,'France 4','https://www.france.tv/france-4/direct.html','#6b3fd4'],[5,'France 5','https://www.france.tv/france-5/direct.html','#00a5a8'],[6,'M6','https://www.m6.fr/m6/direct','#3ab54a'],[7,'Arte','https://www.arte.tv/fr/direct/','#fa481c'],
+ [8,'LCP · Public Sénat','https://lcp.fr/direct','#2a3f8f'],[9,'W9','https://www.m6.fr/w9/direct','#ff3d6e'],[10,'TMC','https://www.tf1.fr/tmc/direct','#00a0df'],[11,'TFX','https://www.tf1.fr/tfx/direct','#d4145a'],
+ [12,'Gulli',GS('Gulli'),'#ff8a00'],[13,'BFM TV','https://www.bfmtv.com/en-direct/','#1e3c96','UCXwDLMDV86ldKoFVc_g8P0g'],[14,'CNews','https://www.cnews.fr/le-direct','#e3051b'],[15,'LCI','https://www.tf1info.fr/direct/','#0050b5'],
+ [16,'franceinfo','https://www.france.tv/franceinfo/direct.html','#f8c300','UCO6K_kkdP-lnSCiO3tPx7WA'],[17,'CStar',GS('CStar'),'#7a2ff5'],[18,'T18',GS('T18 chaîne'),'#111827'],[19,'Novo19',GS('Novo19'),'#00a37a'],
+ [20,'TF1 Séries Films','https://www.tf1.fr/tf1-series-films/direct','#8e2de2'],[21,'L\'Équipe',GS('chaîne L\'Équipe'),'#e3001b'],[22,'6ter','https://www.m6.fr/6ter/direct','#f5a300'],
+ [23,'RMC Story',GS('RMC Story'),'#d81b3c'],[24,'RMC Découverte',GS('RMC Découverte'),'#0a6cc2'],[25,'RMC Life',GS('RMC Life'),'#e5458f'],[26,'Paris Première','https://www.m6.fr/paris-premiere/direct','#b8860b']]
+ .map(([n,name,url,c,yt])=>({n,name,url,c,yt}));
+$('#tv-grid').innerHTML=TNT.map(t=>`<button type="button" class="tv-ch" data-tv="${t.n}" style="--c:${t.c}"><span class="tv-n">${t.n}</span><b>${esc(t.name)}</b>${t.yt?'<em>▶ ici</em>':'<em class="ext">↗ direct</em>'}</button>`).join('');
+let tvCur=null;
+function tvShow(t){tvCur=t;const S=$('#tv-screen');document.querySelectorAll('.tv-ch').forEach(b=>b.classList.toggle('on',+b.dataset.tv===t.n));
+ if(t.yt){S.innerHTML=`<div class="tv-frame"><iframe src="https://www.youtube-nocookie.com/embed/live_stream?channel=${t.yt}&autoplay=1&playsinline=1" title="${esc(t.name)} en direct" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+   <div class="tv-bar"><span class="tv-n" style="--c:${t.c}">${t.n}</span><b>${esc(t.name)}</b><small>Direct YouTube officiel de la chaîne</small><a class="btn" href="${t.url}" target="_blank" rel="noopener">Site officiel ↗</a><button type="button" class="ghost" id="tv-stop">■ Arrêter</button></div>`;
+  if(RD&&RD.on)power(false)}
+ else S.innerHTML=`<div class="tv-card" style="--c:${t.c}"><span class="tv-big">${t.n}</span><div><b>${esc(t.name)}</b><small>Cette chaîne ne permet pas de regarder son direct dans une autre app. Il s'ouvre sur son site officiel, gratuitement.</small><a class="btn tv-go" href="${t.url}" target="_blank" rel="noopener">▶ Regarder ${esc(t.name)} en direct ↗</a></div></div>`;
+ if(typeof fx==='function')fx(S.firstElementChild,{opacity:[0,1],scale:[.97,1]},{stiffness:300,damping:26})}
+$('#tv-grid').addEventListener('click',e=>{const b=e.target.closest('[data-tv]');if(!b)return;const t=TNT.find(x=>x.n===+b.dataset.tv);tvShow(t);if(innerWidth<900)$('#tv-screen').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#tv-screen').addEventListener('click',e=>{if(e.target.id==='tv-stop'){tvCur=null;$('#tv-screen').innerHTML='<div class="tv-idle"><span>📺</span><b>Choisis une chaîne</b><small>Comme sur la télécommande : touche un numéro.</small></div>';document.querySelectorAll('.tv-ch.on').forEach(b=>b.classList.remove('on'))}});
+/* on coupe la vidéo quand on quitte l'onglet TV */
+function tvLeave(){if(tvCur&&tvCur.yt){const f=$('#tv-screen iframe');if(f)f.remove();tvCur=null;$('#tv-screen').innerHTML='<div class="tv-idle"><span>📺</span><b>Choisis une chaîne</b><small>Comme sur la télécommande : touche un numéro.</small></div>';document.querySelectorAll('.tv-ch.on').forEach(b=>b.classList.remove('on'))}}
+
 window.__st=()=>({page:curPage,org:editing,okd:OKD,micOn:wOn,vo:!$('#vo').hidden,recette:!!SHEET,param:!$('#settings').hidden});
-window.__V='55';window.__ok=true;
+window.__V='56';window.__ok=true;
