@@ -873,3 +873,89 @@ body.editing #v-home .widgets>.plate{outline:2px dashed rgba(255,255,255,.3)}
 @media (max-width:899px){.wxd-now{grid-template-columns:auto 1fr}.wxd-st{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}.h2-chip{grid-column:1/-1;max-width:none;margin-right:-64px}}
 @media (max-width:600px){.wxd-st{grid-template-columns:repeat(2,minmax(0,1fr))}.wxd-j{grid-template-columns:repeat(7,minmax(0,1fr))}.wxd-j svg,.wxd-h svg{width:24px;height:24px}.wxd-j i{display:none}}
 @media (min-width:900px){#v-home .launcher{padding-right:78px}}
+/* ====== v59 : couleurs + animations ====== */
+/* fond coloré qui suit l'heure (aube, jour, soir, nuit), sans flou coûteux */
+.aurora{display:block!important;background:radial-gradient(120% 80% at 50% 120%,var(--abase) 0%,#0b0c12 62%)!important}
+.aurora i{opacity:.42!important}
+:root{--glass:rgba(20,23,33,.74)}
+/* heure en dégradé, deux-points qui respirent */
+.h2-time .clock{background:linear-gradient(100deg,#fff 0%,#fff 35%,var(--a2,#7dd3fc) 70%,var(--a3,#c084fc) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.h2-time .clock .sl,.h2-time .clock .sl span{color:transparent;background:inherit;-webkit-background-clip:text;background-clip:text}
+.h2-time .clock .sl{background:none}
+.h2-time .clock .col{color:var(--a2,#7dd3fc);animation:colon 2s ease-in-out infinite}
+@keyframes colon{0%,100%{opacity:1}50%{opacity:.25}}
+/* cartes : liseré de couleur + entrée en douceur */
+#v-home .widgets>.plate{animation:cardIn .7s cubic-bezier(.2,.8,.2,1) both}
+#v-home .widgets>.plate:nth-child(2){animation-delay:.08s}#v-home .widgets>.plate:nth-child(3){animation-delay:.16s}
+@keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+#v-home .h2-card[data-k=agenda]{box-shadow:inset 0 3px 0 #ff5f7e,0 12px 32px -24px rgba(0,0,0,.8)!important}
+#v-home .h2-card[data-k=notes]{box-shadow:inset 0 3px 0 #ffc542,0 12px 32px -24px rgba(0,0,0,.8)!important}
+#v-home .h2-card[data-k=agenda] h2 a,#v-home .h2-card[data-k=notes] h2 a{background:rgba(255,255,255,.08)}
+#v-home .app-ic{animation:icIn .6s cubic-bezier(.3,1.4,.5,1) both}
+#v-home .app-ic:nth-child(1){animation-delay:.05s}#v-home .app-ic:nth-child(2){animation-delay:.09s}#v-home .app-ic:nth-child(3){animation-delay:.13s}#v-home .app-ic:nth-child(4){animation-delay:.17s}#v-home .app-ic:nth-child(5){animation-delay:.21s}#v-home .app-ic:nth-child(6){animation-delay:.25s}#v-home .app-ic:nth-child(7){animation-delay:.29s}#v-home .app-ic:nth-child(8){animation-delay:.33s}#v-home .app-ic:nth-child(9){animation-delay:.37s}
+@keyframes icIn{from{opacity:0;transform:translateY(22px) scale(.8)}to{opacity:1;transform:none}}
+#v-home .app-ic svg{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+#v-home .app-ic:hover svg{transform:translateY(-4px) scale(1.05)}#v-home .app-ic:active svg{transform:scale(.9)}
+/* carte météo : couleurs selon le temps qu'il fait */
+.h2-wxcard{position:relative;overflow:hidden;transition:background 1.2s}
+.h2-wxcard>*{position:relative;z-index:1}
+.h2-wxcard[data-sky=sun]{background:linear-gradient(150deg,#2f7bff 0%,#3aa8ff 45%,#ffb547 130%)!important}
+.h2-wxcard[data-sky=cloud]{background:linear-gradient(150deg,#4b5f86 0%,#2e3a55 60%,#1c2336 100%)!important}
+.h2-wxcard[data-sky=rain]{background:linear-gradient(160deg,#335383 0%,#1f3256 55%,#141f38 100%)!important}
+.h2-wxcard[data-sky=storm]{background:linear-gradient(160deg,#3a2f6b 0%,#1d1840 60%,#0f0c24 100%)!important}
+.h2-wxcard[data-sky=snow]{background:linear-gradient(160deg,#7fa6d9 0%,#4d6f9e 55%,#2a4065 100%)!important}
+.h2-wxcard[data-sky=fog]{background:linear-gradient(160deg,#6b7280 0%,#3f4553 60%,#262a33 100%)!important}
+.h2-wxcard[data-sky=night]{background:linear-gradient(160deg,#27306b 0%,#151a42 55%,#0b0e26 100%)!important}
+/* pluie / neige qui tombent dans la carte, étoiles la nuit */
+.h2-wxcard::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity 1s}
+.h2-wxcard[data-sky=rain]::after,.h2-wxcard[data-sky=storm]::after{opacity:.35;background-image:repeating-linear-gradient(105deg,transparent 0 22px,rgba(180,210,255,.55) 22px 23px,transparent 23px 47px);background-size:120px 120px;animation:rain .7s linear infinite}
+.h2-wxcard[data-sky=snow]::after{opacity:.7;background-image:radial-gradient(2.5px 2.5px at 20px 30px,#fff 60%,transparent),radial-gradient(2px 2px at 70px 80px,#fff 60%,transparent),radial-gradient(3px 3px at 110px 20px,#fff 60%,transparent),radial-gradient(2px 2px at 150px 110px,#fff 60%,transparent);background-size:180px 140px;animation:snow 9s linear infinite}
+.h2-wxcard[data-sky=night]::after{opacity:.8;background-image:radial-gradient(1.2px 1.2px at 30px 40px,#fff,transparent),radial-gradient(1px 1px at 120px 20px,#fff,transparent),radial-gradient(1.5px 1.5px at 200px 90px,#fff,transparent),radial-gradient(1px 1px at 260px 30px,#fff,transparent);background-size:300px 160px;animation:twinkle 4s ease-in-out infinite alternate}
+.h2-wxcard[data-sky=sun]::after{opacity:1;background:radial-gradient(40% 60% at 8% 0%,rgba(255,236,170,.55),transparent 70%);animation:sunpulse 6s ease-in-out infinite alternate}
+@keyframes rain{to{background-position:-30px 120px}}
+@keyframes snow{to{background-position:40px 140px,-30px 140px,20px 140px,-20px 140px}}
+@keyframes twinkle{from{opacity:.4}to{opacity:.9}}
+@keyframes sunpulse{from{opacity:.6}to{opacity:1}}
+.h2-wxcard h2 a{background:rgba(255,255,255,.16)!important;color:#fff}
+.wxd-st div,.wxd-h,.wxd-j div.auj{background:rgba(255,255,255,.12)!important}
+.wxd-st span,.wxd-h small,.wxd-j small,.wxd-j em,.wxd-t small{color:rgba(255,255,255,.75)!important}
+.wxd-sc{width:clamp(96px,16vh,150px);height:clamp(80px,13vh,124px);display:grid;place-items:center}
+.wxd-sc .scene{height:100%;max-height:none;width:auto}
+/* courbe des températures heure par heure */
+.wxd-h{display:block!important;position:relative;padding:6px 6px 8px!important}
+.wxd-curve{display:block;width:100%;height:30px;margin-bottom:-4px}
+.wxd-hr{display:grid;gap:4px}
+.wxd-hr div{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
+.wxd-hr small{font-size:12px;color:rgba(255,255,255,.75)}.wxd-hr svg{width:30px;height:30px}.wxd-hr b{font-size:15px;font-weight:700}
+.wxd-hr i{font-style:normal;font-size:10.5px;color:#9fd3ff;height:14px;position:relative;width:100%;text-align:center}
+.wxd-hr i::before{content:"";position:absolute;left:25%;right:25%;bottom:-3px;height:3px;border-radius:2px;background:linear-gradient(90deg,#5aa9ff var(--p),rgba(255,255,255,.12) var(--p))}
+/* 7 jours : barres de température colorées */
+.wxd-j div{gap:2px}
+.wxd-bar{position:relative;width:6px;height:clamp(28px,5vh,46px);border-radius:3px;background:rgba(255,255,255,.12);margin:2px 0}
+.wxd-bar i{position:absolute;left:0;right:0;border-radius:3px;min-height:6px}
+.wxd-j u{text-decoration:none;font-size:10.5px;color:#9fd3ff;min-height:14px}
+.wxd-j svg{transition:transform .3s}.wxd-j div:hover svg{transform:scale(1.15)}
+@media (max-width:600px){.wxd-hr svg{width:24px;height:24px}.wxd-j u{display:none}.wxd-sc{width:84px;height:72px}}
+/* pastille « ce soir » colorée */
+.h2-chip{background:linear-gradient(135deg,rgba(94,240,208,.25),rgba(91,140,255,.22))!important;border-color:rgba(94,240,208,.4)!important;animation:cardIn .7s .2s both}
+/* pause des animations pendant les glissements et hors accueil */
+body.pg-moving .h2-wxcard::after,body.pg-moving .h2-time .clock .col{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.h2-wxcard::after,#v-home .app-ic,#v-home .widgets>.plate,.h2-time .clock .col{animation:none!important}}
+.wxd-h>.wxd-hr{display:grid!important;flex-direction:initial}
+.wxd-h .wxd-curve{width:100%!important;height:30px!important}
+.h2-time .clock{background:none!important;color:#fff}
+.h2-time .clock .sl span{background:linear-gradient(180deg,#fff 35%,var(--a2,#7dd3fc) 140%);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media (min-width:900px){
+ .h2-time .clock{font-size:clamp(60px,11vh,112px)}
+ #v-home .pg{gap:14px}
+ .wxd{gap:8px}
+ .wxd-st{gap:5px}.wxd-st div{padding:4px 9px}.wxd-st b{font-size:14px}
+ .wxd-sc{height:clamp(70px,11vh,110px)}
+ .wxd-t b{font-size:clamp(42px,7vh,62px)}
+ .wxd-h .wxd-curve{height:22px!important}
+ .wxd-hr svg{width:24px;height:24px}.wxd-hr small{font-size:11.5px}.wxd-hr b{font-size:14px}
+ .wxd-j svg{width:24px;height:24px}.wxd-bar{height:clamp(18px,3.2vh,34px)}.wxd-j div{padding:4px 2px}.wxd-j b{font-size:14px}.wxd-j em{font-size:12px}
+ .h2-card{padding:14px!important}.h2-card h2{margin-bottom:8px}
+}
+.h2-time .clock .col{color:#8fd3ff!important}
+.h2-time .clock .sl span{background:linear-gradient(180deg,#fff 40%,#9ad8ff 100%);-webkit-background-clip:text;background-clip:text}

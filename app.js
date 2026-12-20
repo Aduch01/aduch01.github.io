@@ -3,7 +3,7 @@
 import {initializeApp} from './lib/firebase-app.js';
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from './lib/firebase-firestore.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from './lib/firebase-auth.js';
-import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=58';
+import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=59';
 
 /* état partagé déclaré en premier : évite les erreurs « before initialization » au démarrage */
 var curPage='',firstGo=true,wxKind='',wxP=[],wxRaf=0,wxVis=true,flash=0;
@@ -68,7 +68,7 @@ function tick(){const d=new Date(),t=d.toLocaleTimeString('fr-FR',{hour:'2-digit
   if(window.Motion){try{Motion.animate(sp,{y:['-100%','0%'],opacity:[0,1],filter:['blur(6px)','blur(0px)']},{type:'spring',stiffness:260,damping:22})}catch(e){}}}})}
  clk=t;greet(d)}
 function greet(d){const h=d.getHours(),g=h<5?'Bonne nuit':h<12?'Bonjour':h<18?'Bon après-midi':h<23?'Bonsoir':'Bonne nuit';
- $('#greet').textContent=g;
+ $('#greet').textContent=g+' '+(h<5?'🌙':h<12?'☀️':h<18?'🌤️':h<23?'🌆':'🌙');
  setSky(h)}
 const SKY={aube:['#ff7a59','#ffb86b','#c04dff','#4f7bff','#3a1440'],jour:['#3b82f6','#0ea5e9','#8b5cf6','#14e0c8','#0f2a5c'],soir:['#7c3aed','#f97316','#ec4899','#6366f1','#2a0f3d'],nuit:['#4c1d95','#1e3a8a','#831843','#0e7490','#14082e']};
 let skyCur='';function setSky(h){const k=h>=5&&h<8?'aube':h>=8&&h<17?'jour':h>=17&&h<21?'soir':'nuit';if(k===skyCur)return;skyCur=k;const v=SKY[k],r=document.documentElement.style;
@@ -144,13 +144,19 @@ function scene(c,night){c=(c||'').toLowerCase();
  else if(/éclairc|partiel/.test(c))s=(night?moonG(44,32):sunG(42,34,16))+cloud(26,22,1,'w-cloud','sc-cloud');
  else s=cloud(34,-2,.85,'w-cloud2','sc-cloud2')+cloud(10,12,1.15,'w-cloud','sc-cloud');
  return `<svg class="scene" viewBox="0 0 120 100" aria-hidden="true">${s}</svg>`}
+function tCol(t){const k=Math.max(0,Math.min(1,(t+5)/35));const h=Math.round(215-k*200);return `hsl(${h} 90% ${62-k*4}%)`}
 function renderWxD(){const E=$('#h-wxd'),w=D.wx;if(!E)return;if(!w?.jours?.length){E.innerHTML='<p class="empty">Météo indisponible pour le moment.</p>';return}
- const d=w.jours[0],nt=w.jourNow===false||isNight(d),cond=w.condNow||d.cond;$('#h-wxt').textContent='Météo · '+w.ville;
- const st=[['Ressenti',w.ressenti+'°'],['Vent',(w.ventNow??d.vent)+' km/h '+(w.dirNow||d.dir)],['Rafales',(w.rafNow||'—')+' km/h'],['Humidité',w.hum+' %'],['Pluie',d.pluie+' % · '+d.mm+' mm'],['UV max',d.uv??'—'],['Lever',d.lever],['Coucher',d.coucher]];
- const hrs=(w.heures||[]).slice(0,innerWidth<600?8:12);
- E.innerHTML=`<div class="wxd-now">${ico(cond,nt)}<div class="wxd-t"><b>${esc(w.actuelle)}°</b><span>${esc(cond)}</span><small>↑ ${esc(d.max)}°  ↓ ${esc(d.min)}°</small></div><div class="wxd-st">${st.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div></div>
- ${hrs.length?`<div class="wxd-h">${hrs.map((x,i)=>`<div><small>${i?esc(x.h)+' h':'Maint.'}</small>${ico(x.cond,x.nuit)}<b>${esc(x.t)}°</b><i style="--p:${x.p}%">${x.p>=10?x.p+' %':''}</i></div>`).join('')}</div>`:''}
- <div class="wxd-j">${w.jours.map((x,i)=>`<div class="${i?'':'auj'}"><small>${i?esc(jour(x.date)):'Auj.'}</small>${ico(x.cond)}<b>${esc(x.max)}°</b><em>${esc(x.min)}°</em><i>${x.pluie>=20?'💧'+x.pluie+'%':''}</i></div>`).join('')}</div>`}
+ const d=w.jours[0],nt=w.jourNow===false||isNight(d),cond=w.condNow||d.cond,C=E.closest('.h2-wxcard');if(C)C.dataset.sky=sky(cond,nt);$('#h-wxt').textContent='Météo · '+w.ville;
+ const st=[['🌡️','Ressenti',w.ressenti+'°'],['💨','Vent',(w.ventNow??d.vent)+' km/h '+(w.dirNow||d.dir)],['🌬️','Rafales',(w.rafNow||'—')+' km/h'],['💧','Humidité',w.hum+' %'],['☔','Pluie',d.pluie+' % · '+d.mm+' mm'],['🕶️','UV max',d.uv??'—'],['🌅','Lever',d.lever],['🌇','Coucher',d.coucher]];
+ const hrs=(w.heures||[]).slice(0,innerWidth<600?8:12),n=hrs.length;
+ let curve='';if(n>1){const ts=hrs.map(x=>x.t),lo=Math.min(...ts),hi=Math.max(...ts),rg=Math.max(1,hi-lo),P=hrs.map((x,i)=>[(i+.5)*100/n,26-(x.t-lo)/rg*20]);
+  curve=`<svg class="wxd-curve" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="wxdg" x1="0" y1="0" x2="1" y2="0">${hrs.map((x,i)=>`<stop offset="${(i+.5)/n}" stop-color="${tCol(x.t)}"/>`).join('')}</linearGradient><linearGradient id="wxdf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+   <path d="M${P[0][0]} 32 ${P.map(p=>'L'+p[0].toFixed(2)+' '+p[1].toFixed(2)).join(' ')} L${P[n-1][0]} 32Z" fill="url(#wxdf)"/><polyline points="${P.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(' ')}" fill="none" stroke="url(#wxdg)" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+ const J=w.jours,glo=Math.min(...J.map(x=>x.min)),ghi=Math.max(...J.map(x=>x.max)),grg=Math.max(1,ghi-glo);
+ E.innerHTML=`<div class="wxd-now"><div class="wxd-sc">${scene(cond,nt)}</div><div class="wxd-t"><b>${esc(w.actuelle)}°</b><span>${esc(cond)}</span><small>↑ ${esc(d.max)}°  ↓ ${esc(d.min)}°</small></div><div class="wxd-st">${st.map(([e,k,v])=>`<div><span>${e} ${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div></div>
+ ${n?`<div class="wxd-h">${curve}<div class="wxd-hr" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${hrs.map((x,i)=>`<div><small>${i?esc(x.h)+' h':'Maint.'}</small>${ico(x.cond,x.nuit)}<b style="color:${tCol(x.t)}">${esc(x.t)}°</b><i style="--p:${x.p}%">${x.p>=10?x.p+' %':''}</i></div>`).join('')}</div></div>`:''}
+ <div class="wxd-j">${J.map((x,i)=>`<div class="${i?'':'auj'}" style="--d:${i}"><small>${i?esc(jour(x.date)):'Auj.'}</small>${ico(x.cond)}<b>${esc(x.max)}°</b><span class="wxd-bar"><i style="top:${((ghi-x.max)/grg*100).toFixed(1)}%;bottom:${((x.min-glo)/grg*100).toFixed(1)}%;background:linear-gradient(${tCol(x.max)},${tCol(x.min)})"></i></span><em>${esc(x.min)}°</em><u>${x.pluie>=20?'💧'+x.pluie+'%':''}</u></div>`).join('')}</div>`;
+ if(typeof fx==='function'&&MO&&curPage==='home'&&!renderWxD.done){renderWxD.done=1;fx([...E.querySelectorAll('.wxd-j>div')],{opacity:[0,1],y:[12,0]},{delay:MO.stagger(.05),stiffness:260,damping:22})}}
 $('#h-wxd').addEventListener('click',()=>nav('meteo'));
 function renderWxMini(){const E=$('#h2-wx'),w=D.wx;if(!E||!w?.jours?.length)return;const d=w.jours[0],nt=isNight(d),cond=w.condNow||d.cond;
  E.innerHTML=`${ico(cond,nt)}<div class="h2-wt"><b>${esc(w.actuelle)}°</b><span>${esc(cond)}</span><small>↑ ${esc(d.max)}°  ↓ ${esc(d.min)}° · pluie ${esc(d.pluie)} %</small></div>`}
@@ -513,10 +519,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tomenu]');
 var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var MO=null;
 function fxBadge(t,ok){const b=$('#fxinfo');if(b){b.textContent=t;b.classList.toggle('ok',!!ok)}}
-fxBadge(RM?'Version 58 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 58 · chargement des animations…');
+fxBadge(RM?'Version 59 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 59 · chargement des animations…');
 if(!RM){const sc=document.createElement('script');sc.src='lib/motion.js';sc.async=true;
- sc.onerror=()=>fxBadge('Version 58 · animations non chargées (connexion ?)');
- sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 58 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 58 · animations non chargées')};document.head.appendChild(sc)}
+ sc.onerror=()=>fxBadge('Version 59 · animations non chargées (connexion ?)');
+ sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 59 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 59 · animations non chargées')};document.head.appendChild(sc)}
 const SPR={type:'spring',stiffness:420,damping:28};
 function fx(el,kf,o){if(!MO||!el)return null;try{return MO.animate(el,kf,{type:'spring',stiffness:420,damping:28,...o})}catch(e){return null}}
 function fxView(v){if(!MO||!v)return;
@@ -933,7 +939,7 @@ $('#kb-board').addEventListener('click',e=>{if(Date.now()-(kDrag?.end||0)<300)re
  PG.addEventListener('touchcancel',reset,{passive:true})}
 
 /* ---------- paramètres cachés (appui long sur l'heure) ---------- */
-let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'58'+' · '+location.host;status(S.canW?'':'');
+let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'59'+' · '+location.host;status(S.canW?'':'');
  fx($('.set-card'),{opacity:[0,1],scale:[.92,1],y:[20,0]},{stiffness:340,damping:24})}
 function closeSettings(then){if(!$('#settings').hidden)ovClose('settings',then);else then&&then()}
 $('#set-x').addEventListener('click',()=>closeSettings());
@@ -965,7 +971,7 @@ $('#fs').addEventListener('click',async()=>{try{document.fullscreenElement?await
 lockUI();rerender();renderWx();
 
 /* ---------- mise à jour automatique : recharge la page quand une nouvelle version est en ligne ---------- */
-{const APPV='58';
+{const APPV='59';
  async function chk(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j.v&&j.v!==APPV&&!editing&&$('#vo').hidden&&!document.querySelector('textarea:focus,input:focus')){location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash)}}catch(e){}}
  setInterval(chk,3*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setTimeout(chk,4000)}
@@ -1078,4 +1084,4 @@ $('#tv-screen').addEventListener('click',e=>{if(e.target.id==='tv-stop'){tvCur=n
 function tvLeave(){if(tvCur&&tvCur.yt){const f=$('#tv-screen iframe');if(f)f.remove();tvCur=null;$('#tv-screen').innerHTML='<div class="tv-idle"><span>📺</span><b>Choisis une chaîne</b><small>Comme sur la télécommande : touche un numéro.</small></div>';document.querySelectorAll('.tv-ch.on').forEach(b=>b.classList.remove('on'))}}
 
 window.__st=()=>({page:curPage,org:editing,okd:OKD,micOn:wOn,vo:!$('#vo').hidden,recette:!!SHEET,param:!$('#settings').hidden});
-window.__V='58';window.__ok=true;
+window.__V='59';window.__ok=true;
