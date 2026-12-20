@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=64';
+import {PLACE} from './config.js?v=65';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -330,7 +330,7 @@ if(!AK)setAmb(new Date().getHours()>=18||new Date().getHours()<7?'night':'cloud'
   <canvas class="hr-vu" id="hr-vu" aria-hidden="true"></canvas>
   <div class="hr-ctl"><button type="button" class="hr-b" data-hr="down" aria-label="Station précédente">⏮</button><button type="button" class="hr-b hr-pw" data-hr="power" aria-label="Allumer ou éteindre"><svg viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><button type="button" class="hr-b" data-hr="up" aria-label="Station suivante">⏭</button></div>
   <div class="hr-pre" id="hr-pre"></div>`;
-  HR.addEventListener('click',e=>{const b=e.target.closest('[data-hr],[data-hp]');if(!b)return;
+  HR.closest('.jv-radio').addEventListener('click',e=>{const b=e.target.closest('[data-hr],[data-hp]');if(!b){location.hash='#radio';return}
    if(b.dataset.hr)$({power:'#rd-power',up:'#rd-up',down:'#rd-down'}[b.dataset.hr])?.click();
    else document.querySelectorAll('#rd-presets .rd-pre')[+b.dataset.hp]?.click();setTimeout(hrSync,60)});
   let lastPre='';
