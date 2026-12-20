@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=82';
+import {PLACE} from './config.js?v=83';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -627,6 +627,11 @@ $('#pv-play')?.addEventListener('click',()=>{if(pvPlay){stopPv();return}pvH=5;$(
    ===================================================================== */
 {const G=document.querySelector('#v-home .widgets');if(G){const slot=()=>{let n=0;for(const el of G.children){if(el.hidden){delete el.dataset.slot;continue}el.dataset.slot=String(++n)}};
  slot();new MutationObserver(slot).observe(G,{childList:true})}}
+
+/* toucher l'en-tête d'une carte (icône ou titre) ouvre sa page */
+{const G=document.querySelector('#v-home .widgets');if(G){const PAGE={meteo:'meteo',energie:'energie',radio:'radio',bois:'bois'};
+ G.addEventListener('click',e=>{if(document.body.classList.contains('editing'))return;const h=e.target.closest('.plate>h2');if(!h||e.target.closest('button,a,.bo-tabs,.wxd-back'))return;const k=PAGE[h.parentElement.dataset.k];if(k){e.stopPropagation();location.hash='#'+k}});
+ G.querySelectorAll('.plate>h2').forEach(h=>{if(PAGE[h.parentElement.dataset.k])h.classList.add('jv-hlink')})}}
 /* =====================================================================
    démarrage + rafraîchissements
    ===================================================================== */

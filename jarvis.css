@@ -573,3 +573,6 @@ body.editing #v-home .widgets>.plate{animation:jvj .35s ease-in-out infinite alt
 @keyframes jvj{from{rotate:-.4deg}to{rotate:.4deg}}
 body.editing #v-home .widgets>.plate.drag{animation:none;z-index:50;box-shadow:0 30px 60px -10px rgba(0,0,0,.8),0 0 0 2px var(--hud)!important;scale:1.03}
 body.editing #v-home .widgets>.plate *{pointer-events:none}
+
+.jv-hlink{cursor:pointer}.jv-hlink .ic,.jv-hlink .bo-ic{transition:transform .15s}.jv-hlink:active .ic,.jv-hlink:active .bo-ic{transform:scale(.85)}
+.jv-hlink>svg.ic,.jv-hlink>.bo-ic{filter:drop-shadow(0 0 6px rgba(94,240,255,.5))}
