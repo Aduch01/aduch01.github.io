@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=78';
+import {PLACE} from './config.js?v=79';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -554,7 +554,7 @@ $('#pv-play')?.addEventListener('click',()=>{if(pvPlay){stopPv();return}pvH=5;$(
   const used=DAYS.filter(x=>x.d>=BO.stockAt&&x.d<=T).reduce((a,x)=>a+x.st,0),stock=Math.max(0,BO.stock-used),avg=DAYS.slice(Math.max(0,I-6),I+1).reduce((a,x)=>a+x.st,0)/7,days=avg>0?Math.round(stock/avg):0;
   const td=DAYS[I],wk=DAYS.slice(Math.max(0,I-6),I+1).reduce((a,x)=>a+x.st,0);
   let body='';
-  if(view==='r'){body=`<div class="bo-set"><label>Stock de bois aujourd'hui<span><button type="button" data-bs="-">−</button><b>${fr2(stock)} st</b><button type="button" data-bs="+">+</button></span></label>
+  if(view==='r'){body=`<div class="bo-set"><button type="button" class="bo-back" data-bback>‹ Retour aux graphiques</button><label>Stock de bois aujourd'hui<span><button type="button" data-bs="-">−</button><b>${fr2(stock)} st</b><button type="button" data-bs="+">+</button></span></label>
    <label>Bois brûlé par hiver<span><button type="button" data-bh="-">−</button><b>${BO.saison} st</b><button type="button" data-bh="+">+</button></span></label>
    <p class="h2-none">Conso estimée chaque jour avec la vraie température de ${esc(PLACE.name)} : plus il fait froid, plus ça brûle.</p></div>`}
   else if(view==='s'){const W=[];for(let w=8;w>=1;w--){const e=I-(w-1)*7,s0=Math.max(0,e-6);const sl=DAYS.slice(s0,e+1);const d0=new Date(DAYS[s0].d+'T12:00');W.push({v:sl.reduce((a,x)=>a+x.st,0),d:d0,today:w===1})}
@@ -562,8 +562,9 @@ $('#pv-play')?.addEventListener('click',()=>{if(pvPlay){stopPv();return}pvH=5;$(
   else{const L=DAYS.slice(Math.max(0,I-6),I+3).map(x=>({v:x.st,d:x.d,t:x.t,today:x.d===T,fut:x.d>T}));
    body=bars(L,x=>x.today?'auj.':new Date(x.d+'T12:00').toLocaleDateString('fr-FR',{weekday:'short'}).replace('.',''),x=>Math.round(x.t)+'°')}
   B.innerHTML=(view==='r'?'':`<div class="bo-kpi"><div><small>Aujourd'hui</small><b>${fr2(td.st)}<i> st</i></b><span>${'🪵'.repeat(Math.min(5,Math.max(1,Math.round(td.st/0.02))))}</span></div><div><small>7 derniers jours</small><b>${fr2(wk)}<i> st</i></b><span>≈ ${Math.round(wk*450/5)*5} kg</span></div><div class="${days<15?'low':''}"><small>Stock</small><b>${fr2(stock)}<i> st</i></b><span>${days?'≈ '+days+' jours':'—'}</span></div></div>`)+body}
- $('#bo-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-bv]');if(!b)return;view=b.dataset.bv;document.querySelectorAll('#bo-tabs button').forEach(x=>x.classList.toggle('on',x===b));render()});
- B.addEventListener('click',e=>{const s=e.target.closest('[data-bs]'),h=e.target.closest('[data-bh]');if(!s&&!h)return;const T=today();
+ let prevV='j';const setV=v=>{if(v==='r'&&view==='r')v=prevV;if(v!=='r')prevV=v;view=v;document.querySelectorAll('#bo-tabs button').forEach(x=>x.classList.toggle('on',x.dataset.bv===v));render()};
+ $('#bo-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-bv]');if(b)setV(b.dataset.bv)});
+ B.addEventListener('click',e=>{if(e.target.closest('[data-bback]')){setV(prevV);return}const s=e.target.closest('[data-bs]'),h=e.target.closest('[data-bh]');if(!s&&!h)return;const T=today();
   if(s){const used=DAYS?DAYS.filter(x=>x.d>=BO.stockAt&&x.d<=T).reduce((a,x)=>a+x.st,0):0;const cur=Math.max(0,BO.stock-used);BO.stock=Math.max(0,Math.round((cur+(s.dataset.bs==='+'?.5:-.5))*4)/4);BO.stockAt=T;
    /* le stock saisi vaut pour aujourd'hui : on retire la conso du jour qui sera recomptée */ BO.stock+=DAYS?.find(x=>x.d===T)?.st||0}
   if(h)BO.saison=clamp(BO.saison+(h.dataset.bh==='+'?1:-1),1,40);save();render()});
