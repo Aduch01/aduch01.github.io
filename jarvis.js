@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=67';
+import {PLACE} from './config.js?v=68';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -357,6 +357,21 @@ if(!AK)setAmb(new Date().getHours()>=18||new Date().getHours()<7?'night':'cloud'
  B.innerHTML='<div class="tradingview-widget-container" style="height:100%"><div class="tradingview-widget-container__widget" style="height:100%"></div></div>';
  const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js';sc.async=true;sc.textContent=JSON.stringify(cfg);
  sc.onerror=()=>{B.innerHTML='<p class="h2-none">Cours indisponibles pour le moment (connexion ?).</p>'};B.firstChild.appendChild(sc)}}
+
+/* =====================================================================
+   PAGE BOURSE (tout reste dans l'appli)
+   ===================================================================== */
+{const MK={bourse:[['INDEX:CAC40','CAC 40'],['INDEX:DEU40','DAX'],['FOREXCOM:SPXUSD','S&P 500'],['FOREXCOM:NSXUSD','Nasdaq 100'],['OANDA:XAUUSD','Or'],['FX:EURUSD','Euro / Dollar']],
+  crypto:[['COINBASE:BTCEUR','Bitcoin'],['COINBASE:ETHEUR','Ethereum'],['COINBASE:SOLEUR','Solana'],['COINBASE:XRPEUR','XRP'],['COINBASE:ADAEUR','Cardano'],['COINBASE:DOGEEUR','Dogecoin']]};
+ let tab='bourse',sym=MK.bourse[0],intv='D',built=false;
+ const tv=(el,name,cfg)=>{el.innerHTML='<div class="tradingview-widget-container" style="height:100%;width:100%"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div>';const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-'+name+'.js';sc.async=true;sc.textContent=JSON.stringify(cfg);sc.onerror=()=>{el.innerHTML='<p class="h2-none">Cours indisponibles (connexion ?).</p>'};el.firstChild.appendChild(sc)};
+ function items(){$('#bx-items').innerHTML=MK[tab].map(([s,n],i)=>`<div class="bx-it${s===sym[0]?' on':''}"><div class="bx-q" id="bxq${i}"></div><button type="button" class="bx-hit" data-bs="${i}" aria-label="${esc(n)}"></button></div>`).join('');
+  MK[tab].forEach(([s,n],i)=>tv($('#bxq'+i),'single-quote',{symbol:s,width:'100%',colorTheme:'dark',isTransparent:true,locale:'fr'}))}
+ function chart(){$('#bx-name').textContent=sym[1];tv($('#bx-graph'),'advanced-chart',{symbol:sym[0],interval:intv,timezone:'Europe/Paris',theme:'dark',style:'3',locale:'fr',autosize:true,hide_side_toolbar:true,hide_top_toolbar:true,hide_legend:false,allow_symbol_change:false,save_image:false,calendar:false,backgroundColor:'rgba(0,0,0,0)',gridColor:'rgba(255,255,255,0.05)',support_host:'https://www.tradingview.com'})}
+ $('#bx-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-bt]');if(!b||b.dataset.bt===tab)return;tab=b.dataset.bt;document.querySelectorAll('#bx-tabs button').forEach(x=>x.classList.toggle('on',x===b));sym=MK[tab][0];items();chart()});
+ $('#bx-items').addEventListener('click',e=>{const b=e.target.closest('[data-bs]');if(!b)return;sym=MK[tab][+b.dataset.bs];document.querySelectorAll('.bx-it').forEach((x,i)=>x.classList.toggle('on',i===+b.dataset.bs));chart();if(innerWidth<900)$('#bx-graph').scrollIntoView({behavior:'smooth',block:'center'})});
+ $('#bx-int').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;intv=b.dataset.i;document.querySelectorAll('#bx-int button').forEach(x=>x.classList.toggle('on',x===b));chart()});
+ window.__bxOpen=()=>{if(!built){built=true;items();chart()}}}
 /* =====================================================================
    démarrage + rafraîchissements
    ===================================================================== */
@@ -365,7 +380,8 @@ let labOk=false,radOk=false;
 function onPage(){const k=curPg();
  if(k==='labo'&&!labOk){labOk=true;lbRun()}
  if(k==='radar'&&!radOk){radOk=true;loadRadar()}
- if(k==='energie')tickEnergy()}
+ if(k==='energie')tickEnergy();
+ if(k==='bourse')window.__bxOpen&&window.__bxOpen()}
 renderScenes();renderHome();renderSetup();renderLbBar();renderLbTabs();renderCats();renderScope();
 E=simDay();renderCore();loadSun().catch(()=>{}).then(()=>{tickEnergy();renderClim()});
 let pgT;$('#pager')?.addEventListener('scroll',()=>{clearTimeout(pgT);pgT=setTimeout(onPage,180)},{passive:true});
