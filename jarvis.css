@@ -576,3 +576,8 @@ body.editing #v-home .widgets>.plate *{pointer-events:none}
 
 .jv-hlink{cursor:pointer}.jv-hlink .ic,.jv-hlink .bo-ic{transition:transform .15s}.jv-hlink:active .ic,.jv-hlink:active .bo-ic{transform:scale(.85)}
 .jv-hlink>svg.ic,.jv-hlink>.bo-ic{filter:drop-shadow(0 0 6px rgba(94,240,255,.5))}
+
+.h2-btns{display:flex;flex-direction:column;gap:10px;align-items:center}
+.h2-btns .gear{margin-top:10px}.h2-btns .jv-fs{margin-top:0}
+.jv-fs svg{width:20px;height:20px}.jv-fs .fs-out{display:none}.jv-fs.on .fs-in{display:none}.jv-fs.on .fs-out{display:inline}
+.jv-fs.on{color:var(--hud)}
