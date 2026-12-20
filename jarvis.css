@@ -248,7 +248,7 @@
 .amb-night .aurora i{opacity:.35}
 
 /* ---------- v62 : accueil sobre — noyau compact dans l'en-tête, 13 icônes sur une ligne ---------- */
-@media (min-width:900px){#v-home .launcher{grid-template-columns:repeat(13,minmax(0,1fr));gap:6px}#v-home .launcher .app-ic svg{width:clamp(52px,8.5vh,70px);height:clamp(52px,8.5vh,70px)}#v-home .launcher .app-ic{font-size:13px}}
+@media (min-width:900px){#v-home .launcher{grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}#v-home .launcher .app-ic svg{width:clamp(52px,8.5vh,70px);height:clamp(52px,8.5vh,70px)}#v-home .launcher .app-ic{font-size:13px}}
 .jv-mini{padding:12px 16px!important;align-self:start;max-width:680px;justify-self:end}
 .jv-mini .core{flex-direction:row;align-items:center;gap:16px;height:auto}
 .jv-mini .core-head{gap:14px;flex:none}

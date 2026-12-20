@@ -14,8 +14,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=77">
-<link rel="stylesheet" href="jarvis.css?v=77">
+<link rel="stylesheet" href="style.css?v=78">
+<link rel="stylesheet" href="jarvis.css?v=78">
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -96,7 +96,6 @@
       <a class="app-ic" href="#energie" data-v="energie"><svg><use href="#i-energie"/></svg><span>Énergie</span></a>
       <a class="app-ic" href="#labo" data-v="labo"><svg><use href="#i-labo"/></svg><span>Labo</span></a>
       <a class="app-ic" href="#radar" data-v="radar"><svg><use href="#i-radar"/></svg><span>Radar</span></a>
-      <a class="app-ic" href="#meteo" data-v="meteo"><svg><use href="#i-meteo"/></svg><span>Météo</span></a>
       <a class="app-ic" href="#recettes" data-v="recettes"><svg><use href="#i-recette"/></svg><span>Recettes</span></a>
       <a class="app-ic" href="#repas" data-v="repas"><svg><use href="#i-repas"/></svg><span>Repas</span></a>
       <a class="app-ic" href="#courses" data-v="courses"><svg><use href="#i-courses"/></svg><span>Courses</span></a>
@@ -431,15 +430,15 @@ function nm(e){if(!e||!e.tagName)return'?';var s=e.tagName.toLowerCase();if(e.id
 (function loop(t){lag=Math.max(lag*0.95,t-last);last=t;requestAnimationFrame(loop)})(performance.now());
 function draw(){if(!P){P=document.createElement('div');P.setAttribute('style','position:fixed;left:6px;right:6px;bottom:6px;z-index:999999;background:rgba(0,0,0,.88);color:#7CFC9A;font:11px/1.35 monospace;padding:8px 10px;border-radius:10px;pointer-events:none;max-height:48vh;overflow:hidden;white-space:pre-wrap');document.body.appendChild(P)}
  var st={};try{st=window.__st?window.__st():{app:'PAS DÉMARRÉE'}}catch(e){st={err:String(e)}}
- P.textContent='DIAG v77'+' · '+innerWidth+'x'+innerHeight+' · '+(navigator.userAgent.match(/Chrome\/[\d]+|Android [\d.]+|Version\/[\d.]+/g)||[]).join(' ')+'\nappli démarrée: '+(window.__ok?'oui':'NON')+' · gel max: '+Math.round(lag)+' ms\nétat: '+JSON.stringify(st)+'\nerreurs: '+((window.__E||[]).slice(-3).join(' | ')||'aucune')+'\n— derniers touchers —\n'+hist.map(function(x){return x.s+'\n   → '+x.ev.join(', ')}).join('\n')}
+ P.textContent='DIAG v78'+' · '+innerWidth+'x'+innerHeight+' · '+(navigator.userAgent.match(/Chrome\/[\d]+|Android [\d.]+|Version\/[\d.]+/g)||[]).join(' ')+'\nappli démarrée: '+(window.__ok?'oui':'NON')+' · gel max: '+Math.round(lag)+' ms\nétat: '+JSON.stringify(st)+'\nerreurs: '+((window.__E||[]).slice(-3).join(' | ')||'aucune')+'\n— derniers touchers —\n'+hist.map(function(x){return x.s+'\n   → '+x.ev.join(', ')}).join('\n')}
 setInterval(draw,500);
 function rec(n,e){if(n==='touchstart'){var t=e.touches[0];cur={s:nm(e.target)+' | dessous: '+(document.elementsFromPoint?document.elementsFromPoint(t.clientX,t.clientY):[]).slice(0,3).map(nm).join(' > '),ev:[]};hist.push(cur);if(hist.length>4)hist.shift()}
  if(cur)cur.ev.push(n+(e.defaultPrevented?'(annulé)':'')+(n==='click'?':'+nm(e.target):''));draw()}
 ['touchstart','touchend','pointerdown','pointerup','pointercancel','click'].forEach(function(n){document.addEventListener(n,function(e){setTimeout(function(){rec(n,e)},0)},{capture:true,passive:true})});
 })();
 </script>
-<script type="module" src="app.js?v=77"></script>
-<script type="module" src="jarvis.js?v=77"></script>
-<script type="module" src="dj.js?v=77"></script>
+<script type="module" src="app.js?v=78"></script>
+<script type="module" src="jarvis.js?v=78"></script>
+<script type="module" src="dj.js?v=78"></script>
 </body>
 </html>
