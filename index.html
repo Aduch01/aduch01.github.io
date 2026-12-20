@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=53">
+<link rel="stylesheet" href="style.css?v=54">
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -298,18 +298,18 @@ addEventListener('load',function(){setTimeout(function(){if(window.__ok)sessionS
 </script>
 <script>
 /* détecteur de touchers ignorés : si on touche un bouton et que rien ne se passe, une fiche rouge explique pourquoi */
-(function(){var T=null,L=null,miss=0,box=null;
+(function(){var T=null,L=null,miss=0,box=null,rec=[];
 function nm(e){if(!e||!e.tagName)return'?';var s=e.tagName.toLowerCase();if(e.id)s+='#'+e.id;else if(e.className&&typeof e.className=='string')s+='.'+e.className.trim().split(/\s+/).slice(0,2).join('.');return s}
 var ACT='a,button,input,label,select,textarea,[data-v],[data-wxd],[data-wxh],[data-tm],[data-sv],[data-p],[data-idi],[role=button],.rcard,.id-card,.app-ic,.dial,#dial';
 document.addEventListener('touchstart',function(e){var t=e.touches[0];T=L={x:t.clientX,y:t.clientY,t:Date.now(),el:e.target,pd:false,pdown:false,click:false}},{capture:true,passive:true});
 document.addEventListener('pointerdown',function(){if(T)T.pdown=true},true);
 document.addEventListener('click',function(){if(L)L.click=true},true);
 document.addEventListener('touchend',function(e){if(!T)return;var c=e.changedTouches[0],k=T;k.pd=e.defaultPrevented;T=null;
- if(Math.hypot(c.clientX-k.x,c.clientY-k.y)>12||Date.now()-k.t>600)return;var act=k.el&&k.el.closest&&k.el.closest(ACT);if(!act){var u=(document.elementsFromPoint?document.elementsFromPoint(c.clientX,c.clientY):[]).find(function(x){return x.closest&&x.closest(ACT)});act=u&&u.closest(ACT);k.cov=k.el}if(!act)return;
- setTimeout(function(){if(k.click)return;miss++;show(k,act,c)},700)},{capture:true,passive:true});
+ if(Math.hypot(c.clientX-k.x,c.clientY-k.y)>12||Date.now()-k.t>600)return;var act=k.el&&k.el.closest&&k.el.closest(ACT);if(!act){var u=(document.elementsFromPoint?document.elementsFromPoint(c.clientX,c.clientY):[]).find(function(x){return x.closest&&x.closest(ACT)});act=u&&u.closest(ACT);k.cov=k.el}if(!act||act.disabled||act.closest('[disabled],[aria-disabled=true]'))return;
+ setTimeout(function(){if(k.click)return;var n=Date.now();rec=rec.filter(function(x){return n-x<30000});rec.push(n);if(rec.length<2)return;miss++;show(k,act,c)},700)},{capture:true,passive:true});
 function show(k,act,c){var top=document.elementFromPoint(c.clientX,c.clientY),st={};try{st=window.__st?window.__st():{'app':'pas démarrée'}}catch(_){}
  if(!box){box=document.createElement('div');box.setAttribute('style','position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;background:#b91c1c;color:#fff;font:13px/1.35 -apple-system,sans-serif;padding:12px 14px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);max-height:45vh;overflow:auto');document.body.appendChild(box)}
- box.innerHTML='<b>Toucher ignoré ('+miss+') — fais une capture et envoie-la à Claude</b><br>Touché : '+nm(act)+'<br>Élément au-dessus : '+nm(k.cov||top)+((k.cov||!(top&&act.contains(top)))?' ⚠️ (il bloque)':' (ok)')+'<br>pointerdown : '+(k.pdown?'oui':'NON')+' · annulé : '+(k.pd?'OUI':'non')+'<br>État : '+JSON.stringify(st)+'<br>Erreurs : '+((window.__E||[]).slice(-3).join(' | ')||'aucune')+'<br>v50 · '+(navigator.standalone?'icône':'safari')+' · '+(navigator.userAgent.match(/OS [\d_]+/)||[''])[0]+'<br><button style="margin-top:6px;padding:6px 12px;border:0;border-radius:8px;font-weight:700">Fermer</button>';
+ box.innerHTML='<b>Toucher ignoré ('+miss+') — fais une capture et envoie-la à Claude</b><br>Touché : '+nm(act)+'<br>Élément au-dessus : '+nm(k.cov||top)+((k.cov||!(top&&act.contains(top)))?' ⚠️ (il bloque)':' (ok)')+'<br>pointerdown : '+(k.pdown?'oui':'NON')+' · annulé : '+(k.pd?'OUI':'non')+'<br>État : '+JSON.stringify(st)+'<br>Erreurs : '+((window.__E||[]).slice(-3).join(' | ')||'aucune')+'<br>v'+(window.__V||'')+' · '+(navigator.standalone?'icône':'safari')+' · '+(navigator.userAgent.match(/OS [\d_]+/)||[''])[0]+'<br><button style="margin-top:6px;padding:6px 12px;border:0;border-radius:8px;font-weight:700">Fermer</button>';
  box.querySelector('button').onclick=function(){box.remove();box=null}}
 })();
 </script>
@@ -321,13 +321,13 @@ function nm(e){if(!e||!e.tagName)return'?';var s=e.tagName.toLowerCase();if(e.id
 (function loop(t){lag=Math.max(lag*0.95,t-last);last=t;requestAnimationFrame(loop)})(performance.now());
 function draw(){if(!P){P=document.createElement('div');P.setAttribute('style','position:fixed;left:6px;right:6px;bottom:6px;z-index:999999;background:rgba(0,0,0,.88);color:#7CFC9A;font:11px/1.35 monospace;padding:8px 10px;border-radius:10px;pointer-events:none;max-height:48vh;overflow:hidden;white-space:pre-wrap');document.body.appendChild(P)}
  var st={};try{st=window.__st?window.__st():{app:'PAS DÉMARRÉE'}}catch(e){st={err:String(e)}}
- P.textContent='DIAG v53'+' · '+innerWidth+'x'+innerHeight+' · '+(navigator.userAgent.match(/Chrome\/[\d]+|Android [\d.]+|Version\/[\d.]+/g)||[]).join(' ')+'\nappli démarrée: '+(window.__ok?'oui':'NON')+' · gel max: '+Math.round(lag)+' ms\nétat: '+JSON.stringify(st)+'\nerreurs: '+((window.__E||[]).slice(-3).join(' | ')||'aucune')+'\n— derniers touchers —\n'+hist.map(function(x){return x.s+'\n   → '+x.ev.join(', ')}).join('\n')}
+ P.textContent='DIAG v54'+' · '+innerWidth+'x'+innerHeight+' · '+(navigator.userAgent.match(/Chrome\/[\d]+|Android [\d.]+|Version\/[\d.]+/g)||[]).join(' ')+'\nappli démarrée: '+(window.__ok?'oui':'NON')+' · gel max: '+Math.round(lag)+' ms\nétat: '+JSON.stringify(st)+'\nerreurs: '+((window.__E||[]).slice(-3).join(' | ')||'aucune')+'\n— derniers touchers —\n'+hist.map(function(x){return x.s+'\n   → '+x.ev.join(', ')}).join('\n')}
 setInterval(draw,500);
 function rec(n,e){if(n==='touchstart'){var t=e.touches[0];cur={s:nm(e.target)+' | dessous: '+(document.elementsFromPoint?document.elementsFromPoint(t.clientX,t.clientY):[]).slice(0,3).map(nm).join(' > '),ev:[]};hist.push(cur);if(hist.length>4)hist.shift()}
  if(cur)cur.ev.push(n+(e.defaultPrevented?'(annulé)':'')+(n==='click'?':'+nm(e.target):''));draw()}
 ['touchstart','touchend','pointerdown','pointerup','pointercancel','click'].forEach(function(n){document.addEventListener(n,function(e){setTimeout(function(){rec(n,e)},0)},{capture:true,passive:true})});
 })();
 </script>
-<script type="module" src="app.js?v=53"></script>
+<script type="module" src="app.js?v=54"></script>
 </body>
 </html>
