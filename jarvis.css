@@ -311,3 +311,4 @@
 @media (min-height:940px),(max-width:899px){.hr-pre{display:grid}}
 
 .jv-radio{cursor:pointer}.jv-radio:active{scale:.99}
+#rd-mini{display:none!important}
