@@ -382,3 +382,13 @@
 .dr-txt{display:flex;flex-direction:column;z-index:1}.dr-txt small{color:#ff9a8a;font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:11px}.dr-txt b{font-size:18px}.dr-txt span{color:var(--mut);font-size:13px}
 .dr-car{width:100%;max-width:300px;justify-self:center;filter:drop-shadow(0 10px 16px rgba(0,0,0,.5));animation:drc 4s ease-in-out infinite}
 @keyframes drc{50%{transform:translateY(-3px)}}
+
+/* ---------- boîte mail ---------- */
+.ml-big{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ml-big small{display:block;color:var(--mut);font-size:13px}.ml-big b{font-size:26px}
+.ml-env{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;background:var(--c);color:#fff;box-shadow:0 10px 24px -8px var(--c)}.ml-env svg{width:34px;height:34px}
+.ml-open{margin-left:auto;min-height:52px;padding:0 26px;font-size:17px}
+.ml-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.ml-op{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line);text-align:left;font-weight:600}
+.ml-op i{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--c);color:#fff;font-style:normal;font-weight:800}
+.ml-op.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);box-shadow:0 0 18px -6px var(--c)}

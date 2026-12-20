@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=71';
+import {PLACE} from './config.js?v=72';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -493,6 +493,21 @@ $('#pv-h')?.addEventListener('input',e=>{pvH=+e.target.value;stopPv();renderPv()
 $('#pv-now')?.addEventListener('click',()=>{pvH=null;stopPv();renderPv()});
 function stopPv(){cancelAnimationFrame(pvPlay);pvPlay=0;$('#pv-play').textContent='▶ Voir la journée'}
 $('#pv-play')?.addEventListener('click',()=>{if(pvPlay){stopPv();return}pvH=5;$('#pv-play').textContent='■ Stop';let last=0;const step=t=>{if(t-last>60){last=t;pvH+=.12;if(pvH>21.5){stopPv();pvH=null}renderPv()}if(pvPlay)pvPlay=requestAnimationFrame(step)};pvPlay=requestAnimationFrame(step)});
+
+/* =====================================================================
+   BOÎTE MAIL : selon l'opérateur choisi
+   ===================================================================== */
+{const MAILS=[['gmail','Gmail','https://mail.google.com/','#ea4335'],['outlook','Outlook / Hotmail','https://outlook.live.com/mail/','#0a64d8'],['orange','Orange','https://mail.orange.fr/','#ff7900'],['sfr','SFR','https://webmail.sfr.fr/','#e2001a'],['free','Free','https://zimbra.free.fr/','#cd1e25'],['bouygues','Bouygues (Bbox)','https://mail.bbox.fr/','#009ee0'],['laposte','La Poste','https://www.laposte.net/accueil','#ffd200'],['yahoo','Yahoo','https://mail.yahoo.com/','#6001d2'],['icloud','iCloud','https://www.icloud.com/mail','#3b9eff']];
+ let ML=store.get('jv-mail','');const cur=()=>MAILS.find(m=>m[0]===ML);
+ const go=()=>{const m=cur();if(m)window.open(m[2],'_blank','noopener')};
+ function render(){const m=cur();
+  $('#ml-now').innerHTML=m?`<div class="ml-big" style="--c:${m[3]}"><div class="ml-env"><svg viewBox="0 0 24 24"><path d="M3 6.5h18v11H3zM3.5 7l8.5 6.5L20.5 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div><div><small>Ma boîte</small><b>${esc(m[1])}</b></div><button type="button" class="btn ml-open" id="ml-open">Ouvrir ma boîte ↗</button></div>`:`<div class="ml-big"><div><small>Pour commencer</small><b>Choisis ton opérateur ci-dessous</b></div></div>`;
+  $('#ml-grid').innerHTML=MAILS.map(([k,n,,c])=>`<button type="button" class="ml-op${k===ML?' on':''}" data-ml="${k}" style="--c:${c}"><i>${esc(n[0])}</i><span>${esc(n)}</span></button>`).join('')}
+ $('#ml-grid')?.addEventListener('click',e=>{const b=e.target.closest('[data-ml]');if(!b)return;ML=b.dataset.ml;store.set('jv-mail',ML);render()});
+ $('#ml-now')?.addEventListener('click',e=>{if(e.target.closest('#ml-open'))go()});
+ /* l'icône Mail de l'accueil ouvre directement la boîte quand l'opérateur est choisi */
+ document.addEventListener('click',e=>{const a=e.target.closest('.app-ic[data-v="mail"]');if(!a||!cur()||document.body.classList.contains('editing'))return;e.preventDefault();e.stopImmediatePropagation();go()},true);
+ if($('#ml-grid'))render()}
 /* =====================================================================
    démarrage + rafraîchissements
    ===================================================================== */
