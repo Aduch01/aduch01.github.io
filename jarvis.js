@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=76';
+import {PLACE} from './config.js?v=77';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -531,6 +531,43 @@ $('#pv-play')?.addEventListener('click',()=>{if(pvPlay){stopPv();return}pvH=5;$(
   const cv=$('#sy-spark'),W=cv.clientWidth,Hh=cv.clientHeight;if(W){const d=Math.min(2,devicePixelRatio||1);cv.width=W*d;cv.height=Hh*d;const x=cv.getContext('2d');x.scale(d,d);x.beginPath();hist.forEach((v,i)=>{const px=i/39*W,py=Hh-2-v/100*(Hh-4);i?x.lineTo(px,py):x.moveTo(px,py)});x.strokeStyle='#5ef0ff';x.lineWidth=1.6;x.shadowColor='#5ef0ff';x.shadowBlur=6;x.stroke();x.lineTo(W,Hh);x.lineTo(0,Hh);x.closePath();x.fillStyle='rgba(94,240,255,.12)';x.shadowBlur=0;x.fill()}}
  setInterval(tick,1000)}}
 
+
+/* =====================================================================
+   ACCUEIL : bois de chauffage (stères), estimé avec les vraies températures
+   ===================================================================== */
+{const B=$('#h-bois');if(B){let BO=store.get('jv-bois',{saison:8,stock:6,stockAt:new Date().toISOString().slice(0,10),base:17}),view='j',DAYS=null;
+ const save=()=>store.set('jv-bois',BO);
+ const K=()=>BO.saison/2300; // stères par degré-jour (une saison ≈ 2300 DJU dans l'Ain)
+ const fr2=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ async function load(){try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${PLACE.lat}&longitude=${PLACE.lon}&daily=temperature_2m_mean,temperature_2m_min,temperature_2m_max&past_days=63&forecast_days=7&timezone=Europe%2FParis`);const j=await r.json();
+   DAYS=j.daily.time.map((d,i)=>{const t=j.daily.temperature_2m_mean[i]??(j.daily.temperature_2m_min[i]+j.daily.temperature_2m_max[i])/2;return {d,t,st:Math.max(0,BO.base-t)*K()}})}catch(e){if(!DAYS){const now=new Date();DAYS=Array.from({length:70},(_,i)=>{const d=new Date(now-((63-i)*864e5)),t=4+3*Math.sin(i/5);return {d:d.toISOString().slice(0,10),t,st:Math.max(0,BO.base-t)*K()}})}}render()}
+ const today=()=>new Date().toISOString().slice(0,10);
+ const LOG=(x,y,w,h)=>`<g transform="translate(${x} ${y})"><rect width="${w}" height="${h}" rx="${h/2}" fill="url(#bo-bark)"/><ellipse cx="${w-h*.32}" cy="${h/2}" rx="${h*.32}" ry="${h/2-0.6}" fill="#e9b778"/><ellipse cx="${w-h*.32}" cy="${h/2}" rx="${h*.18}" ry="${h*.3}" fill="none" stroke="#b97a3e" stroke-width="1"/><circle cx="${w-h*.32}" cy="${h/2}" r="1.2" fill="#8a5426"/></g>`;
+ const DEFS=`<defs><linearGradient id="bo-bark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a86a3a"/><stop offset=".5" stop-color="#6e3f1c"/><stop offset="1" stop-color="#4a2810"/></linearGradient><linearGradient id="bo-fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3b1f"/><stop offset=".6" stop-color="#ff9f0a"/><stop offset="1" stop-color="#ffe27a"/></linearGradient></defs>`;
+ function bars(list,lab,unit){const W=320,H=78,n=list.length,mx=Math.max(.05,...list.map(x=>x.v)),bw=W/n,lh=7;
+  return `<svg class="bo-ch" viewBox="0 0 ${W} ${H+28}" preserveAspectRatio="xMidYMax meet">${DEFS}${list.map((x,i)=>{const h=Math.max(0,x.v/mx*H),cnt=Math.max(x.v>0?1:0,Math.round(h/lh)),bx=i*bw+bw*.14,ww=bw*.72;
+   let logs='';for(let k=0;k<cnt;k++)logs+=LOG(bx+(k%2?bw*.06:0),H-(k+1)*lh+.5,ww-bw*.06,lh-1);
+   const fl=x.today?`<path d="M${bx+ww/2} ${H-cnt*lh-16}c-6 6-7 10-4 14 1-3 3-4 4-6 1 3 4 4 4 6 3-4 2-9-4-14z" fill="url(#bo-fl)" class="bo-flame"/>`:'';
+   return `<g class="${x.fut?'bo-fut':''}">${logs}${fl}<text x="${bx+ww/2}" y="${H+12}" class="bo-x${x.today?' on':''}">${lab(x)}</text><text x="${bx+ww/2}" y="${H+25}" class="bo-v">${unit(x)}</text></g>`}).join('')}</svg>`}
+ function render(){if(!DAYS){B.innerHTML='<p class="h2-none">Calcul en cours…</p>';return}const T=today(),i0=DAYS.findIndex(x=>x.d===T),I=i0<0?DAYS.length-8:i0;
+  DAYS.forEach(x=>x.st=Math.max(0,BO.base-x.t)*K());
+  const used=DAYS.filter(x=>x.d>=BO.stockAt&&x.d<=T).reduce((a,x)=>a+x.st,0),stock=Math.max(0,BO.stock-used),avg=DAYS.slice(Math.max(0,I-6),I+1).reduce((a,x)=>a+x.st,0)/7,days=avg>0?Math.round(stock/avg):0;
+  const td=DAYS[I],wk=DAYS.slice(Math.max(0,I-6),I+1).reduce((a,x)=>a+x.st,0);
+  let body='';
+  if(view==='r'){body=`<div class="bo-set"><label>Stock de bois aujourd'hui<span><button type="button" data-bs="-">−</button><b>${fr2(stock)} st</b><button type="button" data-bs="+">+</button></span></label>
+   <label>Bois brûlé par hiver<span><button type="button" data-bh="-">−</button><b>${BO.saison} st</b><button type="button" data-bh="+">+</button></span></label>
+   <p class="h2-none">Conso estimée chaque jour avec la vraie température de ${esc(PLACE.name)} : plus il fait froid, plus ça brûle.</p></div>`}
+  else if(view==='s'){const W=[];for(let w=8;w>=1;w--){const e=I-(w-1)*7,s0=Math.max(0,e-6);const sl=DAYS.slice(s0,e+1);const d0=new Date(DAYS[s0].d+'T12:00');W.push({v:sl.reduce((a,x)=>a+x.st,0),d:d0,today:w===1})}
+   body=bars(W,x=>x.today?'cette sem.':x.d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}).replace('.',''),x=>fr2(x.v))}
+  else{const L=DAYS.slice(Math.max(0,I-6),I+3).map(x=>({v:x.st,d:x.d,t:x.t,today:x.d===T,fut:x.d>T}));
+   body=bars(L,x=>x.today?'auj.':new Date(x.d+'T12:00').toLocaleDateString('fr-FR',{weekday:'short'}).replace('.',''),x=>Math.round(x.t)+'°')}
+  B.innerHTML=(view==='r'?'':`<div class="bo-kpi"><div><small>Aujourd'hui</small><b>${fr2(td.st)}<i> st</i></b><span>${'🪵'.repeat(Math.min(5,Math.max(1,Math.round(td.st/0.02))))}</span></div><div><small>7 derniers jours</small><b>${fr2(wk)}<i> st</i></b><span>≈ ${Math.round(wk*450/5)*5} kg</span></div><div class="${days<15?'low':''}"><small>Stock</small><b>${fr2(stock)}<i> st</i></b><span>${days?'≈ '+days+' jours':'—'}</span></div></div>`)+body}
+ $('#bo-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-bv]');if(!b)return;view=b.dataset.bv;document.querySelectorAll('#bo-tabs button').forEach(x=>x.classList.toggle('on',x===b));render()});
+ B.addEventListener('click',e=>{const s=e.target.closest('[data-bs]'),h=e.target.closest('[data-bh]');if(!s&&!h)return;const T=today();
+  if(s){const used=DAYS?DAYS.filter(x=>x.d>=BO.stockAt&&x.d<=T).reduce((a,x)=>a+x.st,0):0;const cur=Math.max(0,BO.stock-used);BO.stock=Math.max(0,Math.round((cur+(s.dataset.bs==='+'?.5:-.5))*4)/4);BO.stockAt=T;
+   /* le stock saisi vaut pour aujourd'hui : on retire la conso du jour qui sera recomptée */ BO.stock+=DAYS?.find(x=>x.d===T)?.st||0}
+  if(h)BO.saison=clamp(BO.saison+(h.dataset.bh==='+'?1:-1),1,40);save();render()});
+ load();setInterval(load,3*3600e3)}}
 /* =====================================================================
    démarrage + rafraîchissements
    ===================================================================== */
