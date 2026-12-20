@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=81';
+import {PLACE} from './config.js?v=82';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -621,6 +621,12 @@ $('#pv-play')?.addEventListener('click',()=>{if(pvPlay){stopPv();return}pvH=5;$(
    if(st){const k=st.dataset.st,v=+st.dataset.sv,lim={saison:[1,40],base:[10,22],cap:[1,100],panier:[.01,.2],brouette:[.03,.5]}[k];W[k]=clamp(Math.round((W[k]+v)*100)/100,lim[0],lim[1]);save();renderAll()}
    if(tb){pv=tb.dataset.w;document.querySelectorAll('#bw-tabs button').forEach(x=>x.classList.toggle('on',x===tb));renderPage()}})}
  renderAll();load();setInterval(load,3*3600e3)}}
+
+/* =====================================================================
+   ACCUEIL : cases des cartes (suivent l'ordre choisi en les faisant glisser)
+   ===================================================================== */
+{const G=document.querySelector('#v-home .widgets');if(G){const slot=()=>{let n=0;for(const el of G.children){if(el.hidden){delete el.dataset.slot;continue}el.dataset.slot=String(++n)}};
+ slot();new MutationObserver(slot).observe(G,{childList:true})}}
 /* =====================================================================
    démarrage + rafraîchissements
    ===================================================================== */

@@ -546,8 +546,13 @@
 
 /* ---------- accueil : météo réduite + carte Énergie ---------- */
 @media (min-width:900px){#v-home .widgets{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) minmax(0,1fr)!important}
- #v-home .widgets .h2-wxcard{grid-column:1;grid-row:1/span 2}#v-home .widgets .jv-encard{grid-column:2;grid-row:1/span 2}
- #v-home .widgets .jv-radio{grid-column:3;grid-row:1}#v-home .widgets .jv-bois{grid-column:3;grid-row:2}
+ #v-home .widgets>[data-slot="1"]{grid-column:1;grid-row:1/span 2}#v-home .widgets>[data-slot="2"]{grid-column:2;grid-row:1/span 2}
+ #v-home .widgets>[data-slot="3"]{grid-column:3;grid-row:1}#v-home .widgets>[data-slot="4"]{grid-column:3;grid-row:2}
+ /* une carte posée dans une petite case se fait plus compacte */
+ #v-home .widgets>[data-slot="3"] .wxd-h,#v-home .widgets>[data-slot="4"] .wxd-h,#v-home .widgets>[data-slot="3"] .wxd-st,#v-home .widgets>[data-slot="4"] .wxd-st{display:none!important}
+ #v-home .widgets>[data-slot="3"] .hen-ap,#v-home .widgets>[data-slot="4"] .hen-ap,#v-home .widgets>[data-slot="3"] .hen-day,#v-home .widgets>[data-slot="4"] .hen-day{display:none}
+ #v-home .widgets>[data-slot="1"] .hr-pre,#v-home .widgets>[data-slot="2"] .hr-pre{display:grid}
+ #v-home .widgets>[data-slot="1"] .hr-vu,#v-home .widgets>[data-slot="2"] .hr-vu{max-height:none}
  .h2-wxcard .wxd-now{grid-template-columns:auto 1fr!important}.h2-wxcard .wxd-st{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))!important}
  .h2-wxcard .wxd-st div{padding:5px 8px}.h2-wxcard .wxd-st b{font-size:13px}.h2-wxcard .wxd-st span{font-size:10.5px}
  .h2-wxcard .wxd-j small{font-size:11px}.h2-wxcard .wxd-j svg{width:24px;height:24px}.h2-wxcard .wxd-j b{font-size:13px}.h2-wxcard .wxd-j em{font-size:11px}.h2-wxcard .wxd-j u{display:none}}
@@ -562,3 +567,9 @@
 .hen-ap div.on b{color:var(--hud)}
 .hen-day{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mut);flex-wrap:wrap}.hen-day b{color:#fff;font-family:var(--mono)}
 @media (min-width:900px){.h2-wxcard .wxd-st div:nth-child(n+5){display:none}.h2-wxcard .wxd{gap:8px}}
+
+/* mode « organiser » : on voit bien quelle carte on déplace */
+body.editing #v-home .widgets>.plate{animation:jvj .35s ease-in-out infinite alternate;outline:2px dashed rgba(94,240,255,.45);outline-offset:-6px}
+@keyframes jvj{from{rotate:-.4deg}to{rotate:.4deg}}
+body.editing #v-home .widgets>.plate.drag{animation:none;z-index:50;box-shadow:0 30px 60px -10px rgba(0,0,0,.8),0 0 0 2px var(--hud)!important;scale:1.03}
+body.editing #v-home .widgets>.plate *{pointer-events:none}
