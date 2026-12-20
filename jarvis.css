@@ -392,3 +392,12 @@
 .ml-op{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line);text-align:left;font-weight:600}
 .ml-op i{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--c);color:#fff;font-style:normal;font-weight:800}
 .ml-op.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);box-shadow:0 0 18px -6px var(--c)}
+
+/* ---------- météo de l'accueil : navigation dans la carte ---------- */
+.h2-wxcard{touch-action:pan-y;overscroll-behavior:contain}
+.h2-wxcard .wxd{cursor:default}
+.wxd-j>div[data-wxj]{cursor:pointer;transition:background .2s,transform .15s}
+.wxd-j>div[data-wxj]:active{transform:scale(.94)}
+.wxd-j>div.auj{background:rgba(94,240,255,.14)!important;box-shadow:inset 0 0 0 1px rgba(94,240,255,.45)}
+.wxd-back{margin-left:auto;min-height:34px;padding:0 14px;border-radius:999px;background:rgba(94,240,255,.15);color:#bff6ff;font-size:14px;font-weight:600}
+.wxd-back[hidden]{display:none}
