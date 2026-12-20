@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=66';
+import {PLACE} from './config.js?v=67';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -347,6 +347,16 @@ if(!AK)setAmb(new Date().getHours()>=18||new Date().getHours()<7?'night':'cloud'
  if(HT){const fill=()=>{const B=[...document.querySelectorAll('#tv-grid .tv-ch')].slice(0,12);if(!B.length)return setTimeout(fill,500);
    HT.innerHTML=`<div class="ht-grid">${B.map(b=>`<button type="button" data-ht="${b.dataset.tv}" style="${b.getAttribute('style')||''}"><span>${b.dataset.tv}</span><b>${esc(b.querySelector('b')?.textContent||'')}</b></button>`).join('')}</div>`};
   fill();HT.addEventListener('click',e=>{const b=e.target.closest('[data-ht]');if(!b)return;location.hash='#tv';setTimeout(()=>document.querySelector(`#tv-grid .tv-ch[data-tv="${b.dataset.ht}"]`)?.click(),700)})}}
+
+/* =====================================================================
+   ACCUEIL : Bourse & crypto (widget TradingView, cours en direct)
+   ===================================================================== */
+{const B=$('#h-mk');if(B){const cfg={colorTheme:'dark',dateRange:'1D',showChart:false,locale:'fr',isTransparent:true,showSymbolLogo:true,showFloatingTooltip:false,width:'100%',height:'100%',
+  tabs:[{title:'Bourse',symbols:[{s:'INDEX:CAC40',d:'CAC 40'},{s:'INDEX:DEU40',d:'DAX'},{s:'FOREXCOM:SPXUSD',d:'S&P 500'},{s:'FOREXCOM:NSXUSD',d:'Nasdaq 100'},{s:'OANDA:XAUUSD',d:'Or (once)'},{s:'FX:EURUSD',d:'Euro / Dollar'}]},
+   {title:'Crypto',symbols:[{s:'COINBASE:BTCEUR',d:'Bitcoin'},{s:'COINBASE:ETHEUR',d:'Ethereum'},{s:'COINBASE:SOLEUR',d:'Solana'},{s:'COINBASE:XRPEUR',d:'XRP'},{s:'COINBASE:ADAEUR',d:'Cardano'},{s:'COINBASE:DOGEEUR',d:'Dogecoin'}]}]};
+ B.innerHTML='<div class="tradingview-widget-container" style="height:100%"><div class="tradingview-widget-container__widget" style="height:100%"></div></div>';
+ const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js';sc.async=true;sc.textContent=JSON.stringify(cfg);
+ sc.onerror=()=>{B.innerHTML='<p class="h2-none">Cours indisponibles pour le moment (connexion ?).</p>'};B.firstChild.appendChild(sc)}}
 /* =====================================================================
    démarrage + rafraîchissements
    ===================================================================== */

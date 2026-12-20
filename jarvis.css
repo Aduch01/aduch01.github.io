@@ -312,3 +312,12 @@
 
 .jv-radio{cursor:pointer}.jv-radio:active{scale:.99}
 #rd-mini{display:none!important}
+
+/* ---------- accueil : Bourse & crypto ---------- */
+.jv-mk{border-color:rgba(48,209,88,.3)!important;background-image:radial-gradient(120% 80% at 100% 0%,rgba(48,209,88,.12),transparent 60%)!important}
+.jv-mk h2{display:flex;align-items:center;gap:10px}
+.mk-ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(145deg,#4ade80,#0a8f4a);color:#fff;box-shadow:0 4px 10px rgba(16,185,80,.4)}.mk-ic svg{width:17px;height:17px}
+.mk-live{margin-left:auto;font-size:12px;font-weight:600;color:#4ade80;animation:mkb 2s ease-in-out infinite}
+@keyframes mkb{50%{opacity:.4}}
+.mk-box{flex:1;min-height:0;margin:0 -8px -8px}
+.mk-box iframe{border-radius:12px}
