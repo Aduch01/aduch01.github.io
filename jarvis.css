@@ -581,3 +581,5 @@ body.editing #v-home .widgets>.plate *{pointer-events:none}
 .h2-btns .gear{margin-top:10px}.h2-btns .jv-fs{margin-top:0}
 .jv-fs svg{width:20px;height:20px}.jv-fs .fs-out{display:none}.jv-fs.on .fs-in{display:none}.jv-fs.on .fs-out{display:inline}
 .jv-fs.on{color:var(--hud)}
+#sy-spark{width:0!important;min-width:0!important;flex:1 1 0;height:22px;display:block}
+.sy-line{min-width:0;overflow:hidden;contain:inline-size}

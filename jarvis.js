@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=84';
+import {PLACE} from './config.js?v=85';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -544,7 +544,7 @@ $('#pv-play')?.addEventListener('click',()=>{if(pvPlay){stopPv();return}pvH=5;$(
   if(BAT.p!=null)set('bat',BAT.p,Math.round(BAT.p)+'%'+(BAT.c?'⚡':''),BAT.p<20?'#ff3b5c':'#30d158');else set('bat',0,'—');
   const cn=navigator.connection;const dl=cn?.downlink;set('net',navigator.onLine?(dl?Math.min(100,dl*4):80):0,!navigator.onLine?'Hors':dl?(dl>=10?Math.round(dl):dl.toFixed(1))+' Mb':'OK','#bf9bff');
   $('#sy-txt').textContent=`${cores} cœurs${dm?' · '+dm+' Go':''} · ${fps} img/s${cn?.effectiveType?' · '+cn.effectiveType.toUpperCase():''}`;
-  const cv=$('#sy-spark'),W=cv.clientWidth,Hh=cv.clientHeight;if(W){const d=Math.min(2,devicePixelRatio||1);cv.width=W*d;cv.height=Hh*d;const x=cv.getContext('2d');x.scale(d,d);x.beginPath();hist.forEach((v,i)=>{const px=i/39*W,py=Hh-2-v/100*(Hh-4);i?x.lineTo(px,py):x.moveTo(px,py)});x.strokeStyle='#5ef0ff';x.lineWidth=1.6;x.shadowColor='#5ef0ff';x.shadowBlur=6;x.stroke();x.lineTo(W,Hh);x.lineTo(0,Hh);x.closePath();x.fillStyle='rgba(94,240,255,.12)';x.shadowBlur=0;x.fill()}}
+  const cv=$('#sy-spark'),W=Math.min(400,cv.clientWidth),Hh=Math.min(40,cv.clientHeight);if(W){const d=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(W*d))cv.width=Math.round(W*d);if(cv.height!==Math.round(Hh*d))cv.height=Math.round(Hh*d);const x=cv.getContext('2d');x.scale(d,d);x.beginPath();hist.forEach((v,i)=>{const px=i/39*W,py=Hh-2-v/100*(Hh-4);i?x.lineTo(px,py):x.moveTo(px,py)});x.strokeStyle='#5ef0ff';x.lineWidth=1.6;x.shadowColor='#5ef0ff';x.shadowBlur=6;x.stroke();x.lineTo(W,Hh);x.lineTo(0,Hh);x.closePath();x.fillStyle='rgba(94,240,255,.12)';x.shadowBlur=0;x.fill()}}
  setInterval(tick,1000)}}
 
 
