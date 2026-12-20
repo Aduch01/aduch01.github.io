@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=70';
+import {PLACE} from './config.js?v=71';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -197,21 +197,37 @@ const AP_DEF={
  vaisselle:{n:'Lave-vaisselle',prog:'Éco 50°',min:120,phases:[[0,10,90,'Prélavage'],[10,30,1850,'Chauffe'],[30,85,150,'Lavage'],[85,100,1750,'Rinçage chaud'],[100,120,20,'Séchage']]},
  eau:{n:'Chauffe-eau',prog:'200 L',min:0}};
 let AP=store.get('jv-ap',null);if(!AP||!AP.linge)AP={linge:{t0:0},vaisselle:{t0:0},eau:{temp:52,on:false,mode:'auto',kwh:0,day:''},kwh:{linge:0,vaisselle:0},day:''};
+if(!AP.zoe)AP.zoe={soc:46,on:false,mode:'auto',kwh:0};
 const saveAP=()=>store.set('jv-ap',AP);
 function apState(k){const d=AP_DEF[k],a=AP[k];if(!a.t0)return null;const m=(Date.now()-a.t0)/60000;if(m>=d.min){a.t0=0;saveAP();logIt(d.n+' : programme terminé');return null}
  const p=d.phases.find(p=>m>=p[0]&&m<p[1])||d.phases[d.phases.length-1];return {m,left:Math.ceil(d.min-m),w:p[2]*(0.94+Math.random()*.12),ph:p[3],pct:m/d.min}}
 function eauW(){return AP.eau.on?2400:0}
-function apLoadKW(){let w=0;for(const k of ['linge','vaisselle']){const s=apState(k);if(s)w+=s.w}return (w+eauW())/1000}
+function zoeW(){return AP.zoe&&AP.zoe.on?7400:0}
+function apLoadKW(){let w=0;for(const k of ['linge','vaisselle']){const s=apState(k);if(s)w+=s.w}return (w+eauW()+zoeW())/1000}
 function tickAp(dtMin){const today=new Date().toDateString();if(AP.day!==today){AP.day=today;AP.kwh={linge:0,vaisselle:0};AP.eau.kwh=0}
  for(const k of ['linge','vaisselle']){const s=apState(k);if(s)AP.kwh[k]+=s.w/1000*dtMin/60}
  const e=AP.eau,h=new Date().getHours(),creuse=h>=22||h<6,sur=E?E.pv-E.load>1.2:false;
  const want=e.mode==='force'?true:e.mode==='off'?false:(creuse||sur);
  if(e.on){e.temp+=2400*dtMin/60/1000/0.232;if(e.temp>=60){e.temp=60;e.on=false}}else{e.temp-=0.012*dtMin*(e.temp-15)/40;if(want&&e.temp<55)e.on=true}
- if(!want&&e.on&&e.mode!=='force')e.on=false;if(e.on)e.kwh+=2.4*dtMin/60;saveAP()}
+ if(!want&&e.on&&e.mode!=='force')e.on=false;if(e.on)e.kwh+=2.4*dtMin/60;
+ const z=AP.zoe;if(AP.day===today&&z.day!==today){z.day=today;z.kwh=0}const zw=z.mode==='force'?true:z.mode==='off'?false:(creuse||(E?E.pv-E.load>2:false));
+ if(z.on){z.soc+=7.4*0.9*dtMin/60/52*100;z.kwh+=7.4*dtMin/60;if(z.soc>=100){z.soc=100;z.on=false;logIt('Zoé : batterie pleine')}}if(zw&&!z.on&&z.soc<99)z.on=true;if(!zw&&z.on)z.on=false;saveAP()}
 const AP_ICO={
  linge:`<svg viewBox="0 0 64 64"><rect x="10" y="6" width="44" height="52" rx="7" fill="#e9eef7"/><rect x="10" y="6" width="44" height="11" rx="7" fill="#cdd6e6"/><circle cx="19" cy="11.5" r="2.2" fill="#30d158" class="ap-led"/><rect x="40" y="9.5" width="10" height="4" rx="2" fill="#9aa6bb"/><circle cx="32" cy="37" r="15" fill="#5b6b88"/><circle cx="32" cy="37" r="11.5" fill="#1e3a6e"/><g class="ap-drum"><path d="M24 37a8 8 0 0 1 16 0" fill="none" stroke="#7cc4ff" stroke-width="3" stroke-linecap="round"/><circle cx="28" cy="33" r="1.6" fill="#bfe6ff"/><circle cx="36" cy="41" r="1.6" fill="#bfe6ff"/><path d="M26 42q6 4 12 0" fill="none" stroke="#5ecbff" stroke-width="2" opacity=".7"/></g></svg>`,
  vaisselle:`<svg viewBox="0 0 64 64"><rect x="10" y="6" width="44" height="52" rx="7" fill="#e9eef7"/><rect x="10" y="6" width="44" height="10" rx="7" fill="#cdd6e6"/><circle cx="46" cy="11" r="2.2" fill="#30d158" class="ap-led"/><rect x="16" y="20" width="32" height="32" rx="4" fill="#1e3a6e"/><g class="ap-bub"><circle cx="24" cy="44" r="2.4" fill="#bfe6ff"/><circle cx="32" cy="40" r="3" fill="#bfe6ff" opacity=".8"/><circle cx="40" cy="45" r="2" fill="#bfe6ff"/><circle cx="28" cy="32" r="1.8" fill="#bfe6ff" opacity=".7"/><circle cx="37" cy="30" r="2.4" fill="#bfe6ff" opacity=".6"/></g><path d="M20 24h24" stroke="#5ecbff" stroke-width="2" stroke-linecap="round" opacity=".6"/></svg>`,
  eau:`<svg viewBox="0 0 64 64"><rect x="18" y="4" width="28" height="56" rx="14" fill="#e9eef7"/><rect x="18" y="4" width="28" height="56" rx="14" fill="none" stroke="#cdd6e6" stroke-width="2"/><rect x="28" y="14" width="8" height="34" rx="4" fill="#1e2a44"/><rect x="29.5" y="__Y__" width="5" height="__H__" rx="2.5" fill="url(#ap-th)"/><circle cx="32" cy="50" r="5" fill="#ff5a3d"/><g class="ap-heat"><path d="M12 40c-2-3 2-5 0-8M52 40c2-3-2-5 0-8" fill="none" stroke="#ff9f0a" stroke-width="2.4" stroke-linecap="round"/></g><defs><linearGradient id="ap-th" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5a3d"/><stop offset="1" stop-color="#ffcf33"/></linearGradient></defs></svg>`};
+
+const ZOE_ICO=soc=>`<svg viewBox="0 0 64 64"><path d="M8 40c0-6 3-9 8-11l6-8c2-2 4-3 7-3h10c3 0 5 1 7 3l6 7c5 1 8 4 8 10v5H8z" fill="#7fd0ff"/><path d="M24 21h7v8H19zM34 21h6l6 8H34z" fill="#1e3a6e"/><circle cx="19" cy="45" r="6" fill="#20242e"/><circle cx="19" cy="45" r="2.6" fill="#9aa6bb"/><circle cx="46" cy="45" r="6" fill="#20242e"/><circle cx="46" cy="45" r="2.6" fill="#9aa6bb"/><rect x="22" y="53" width="22" height="6" rx="3" fill="#1e2a44"/><rect x="23.5" y="54.5" width="${(19*soc/100).toFixed(1)}" height="3" rx="1.5" fill="#30d158"/><path class="ap-heat" d="M33 4l-4 7h3l-2 6 5-8h-3z" fill="#ffd23f"/></svg>`;
+const DREAM_SVG=`<svg class="dr-car" viewBox="0 0 300 130" role="img" aria-label="Petite sportive rouge 3 portes"><defs><linearGradient id="dr-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a4a"/><stop offset=".55" stop-color="#d0101e"/><stop offset="1" stop-color="#7a0610"/></linearGradient><linearGradient id="dr-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fc4e8"/><stop offset="1" stop-color="#22324e"/></linearGradient><radialGradient id="dr-w"><stop offset="0" stop-color="#e8ecf2"/><stop offset=".7" stop-color="#9aa3b2"/><stop offset="1" stop-color="#4b5260"/></radialGradient></defs>
+ <ellipse cx="150" cy="116" rx="128" ry="8" fill="#000" opacity=".45"/>
+ <path d="M28 96c-2-13 4-21 17-24l36-9 30-24c7-5 14-7 23-7h60c11 0 17 4 22 12l20 32c11 2 18 8 19 17v3c0 4-3 6-6 6H34c-4 0-6-2-6-6z" fill="url(#dr-b)"/>
+ <path d="M120 41c5-4 11-6 18-6h54c8 0 13 3 17 10l12 20H102z" fill="url(#dr-g)"/><path d="M170 35v30" stroke="#7a0610" stroke-width="5"/>
+ <path d="M36 82h232" stroke="#ff9a8a" stroke-width="2" opacity=".45"/><path d="M40 72l40-8" stroke="#fff" stroke-width="2" opacity=".35"/>
+ <rect x="30" y="76" width="16" height="7" rx="3" fill="#ffd9a0"/><rect x="262" y="70" width="7" height="13" rx="2" fill="#ff2a2a"/>
+ <circle cx="270" cy="104" r="3.2" fill="#bbb"/><circle cx="262" cy="104" r="3.2" fill="#bbb"/>
+ <g><circle cx="78" cy="102" r="21" fill="#15171c"/><circle cx="78" cy="102" r="14" fill="url(#dr-w)"/><path d="M78 89v26M65 102h26M69 93l18 18M87 93l-18 18" stroke="#5b6270" stroke-width="2.4"/><circle cx="78" cy="102" r="4" fill="#2b2f38"/></g>
+ <g><circle cx="222" cy="102" r="21" fill="#15171c"/><circle cx="222" cy="102" r="14" fill="url(#dr-w)"/><path d="M222 89v26M209 102h26M213 93l18 18M231 93l-18 18" stroke="#5b6270" stroke-width="2.4"/><circle cx="222" cy="102" r="4" fill="#2b2f38"/></g>
+ <rect x="62" y="92" width="10" height="5" rx="2" fill="#ffcf33" opacity=".9"/></svg>`;
 function renderAp(){const g=$('#ap-grid');if(!g)return;
  const card=(k,on,w,line1,line2,pct,kwh,btns)=>`<div class="ap-c${on?' on':''}" data-ap="${k}"><div class="ap-ic">${k==='eau'?AP_ICO.eau.replace('__Y__',(48-34*(AP.eau.temp-15)/45).toFixed(1)).replace('__H__',(34*(AP.eau.temp-15)/45).toFixed(1)):AP_ICO[k]}</div>
   <div class="ap-t"><b>${AP_DEF[k].n}</b><small>${line1}</small></div><div class="ap-w"><b>${w>=1000?f1(w/1000)+'<i> kW</i>':f0(w)+'<i> W</i>'}</b><small>${line2}</small></div>
@@ -219,8 +235,14 @@ function renderAp(){const g=$('#ap-grid');if(!g)return;
  let tot=0;const out=['linge','vaisselle'].map(k=>{const s=apState(k);if(s)tot+=s.w;return card(k,!!s,s?s.w:0,s?AP_DEF[k].prog+' · '+s.ph:'Arrêt',s?'reste '+(s.left>=60?Math.floor(s.left/60)+' h '+String(s.left%60).padStart(2,'0'):s.left+' min'):'prêt',s?s.pct:0,AP.kwh[k],`<button type="button" class="chip" data-apa="${k}">${s?'Arrêter':'▶ Lancer'}</button>`)});
  const e=AP.eau;tot+=eauW();
  out.push(card('eau',e.on,eauW(),`${Math.round(e.temp)} °C · ${e.on?'chauffe':'à température'}`,e.mode==='auto'?'heures creuses + surplus solaire':e.mode==='force'?'marche forcée':'coupé',(e.temp-15)/45,e.kwh,`<div class="mz-seg"><button type="button" data-apm="auto" class="${e.mode==='auto'?'on':''}">Auto</button><button type="button" data-apm="force" class="${e.mode==='force'?'on':''}">Forcer</button><button type="button" data-apm="off" class="${e.mode==='off'?'on':''}">Off</button></div>`));
+ const z=AP.zoe,left=z.on?Math.round((100-z.soc)/100*52/(7.4*.9)*60):0;tot+=zoeW();
+ out.push(`<div class="ap-c ap-zoe${z.on?' on':''}"><div class="ap-ic">${ZOE_ICO(z.soc)}</div><div class="ap-t"><b>Renault Zoé</b><small>${Math.round(z.soc)} % · ${Math.round(z.soc/100*395)} km d'autonomie</small></div>
+  <div class="ap-w"><b>${z.on?'7,4<i> kW</i>':'0<i> W</i>'}</b><small>${z.on?'pleine dans '+(left>=60?Math.floor(left/60)+' h '+String(left%60).padStart(2,'0'):left+' min'):z.soc>=99?'batterie pleine':'branchée, en attente'}</small></div>
+  <div class="ap-bar zb"><i style="width:${Math.round(z.soc)}%"></i></div><div class="ap-f"><span>Aujourd'hui : <b>${f1(z.kwh)} kWh</b> · ${f1(z.kwh*SET.prix).replace('.',',')} €</span><div class="mz-seg"><button type="button" data-zm="auto" class="${z.mode==='auto'?'on':''}">Auto</button><button type="button" data-zm="force" class="${z.mode==='force'?'on':''}">Charger</button><button type="button" data-zm="off" class="${z.mode==='off'?'on':''}">Off</button></div></div></div>`);
+ out.push(`<div class="ap-c ap-dream"><div class="dr-txt"><small>Un jour…</small><b>La voiture de rêve</b><span>Petite sportive 3 portes, rouge, 2.0 16V atmo</span></div>${DREAM_SVG}</div>`);
  g.innerHTML=out.join('');$('#ap-sum').textContent=tot>5?'en ce moment : '+kW(tot/1000):'tout est à l\'arrêt'}
 $('#ap-grid')?.addEventListener('click',e=>{const a=e.target.closest('[data-apa]'),m=e.target.closest('[data-apm]');
+ const zm=e.target.closest('[data-zm]');if(zm){AP.zoe.mode=zm.dataset.zm;if(zm.dataset.zm==='force'&&AP.zoe.soc<99)AP.zoe.on=true;if(zm.dataset.zm==='off')AP.zoe.on=false;logIt('Zoé : '+{auto:'charge auto (soleil + heures creuses)',force:'charge lancée',off:'charge coupée'}[zm.dataset.zm]);saveAP();tickEnergy();renderAp();return}
  if(a){const k=a.dataset.apa;AP[k].t0=AP[k].t0?0:Date.now();logIt(AP_DEF[k].n+(AP[k].t0?' lancé ('+AP_DEF[k].prog+')':' arrêté'));saveAP();tickEnergy();renderAp()}
  if(m){AP.eau.mode=m.dataset.apm;if(m.dataset.apm==='force')AP.eau.on=AP.eau.temp<60;if(m.dataset.apm==='off')AP.eau.on=false;logIt('Chauffe-eau : '+{auto:'mode auto',force:'marche forcée',off:'coupé'}[m.dataset.apm]);saveAP();tickEnergy();renderAp()}});
 /* =====================================================================

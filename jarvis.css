@@ -376,3 +376,9 @@
 .ap-bub{opacity:0}.ap-c.on .ap-bub{opacity:1;animation:apb 1.6s ease-in-out infinite}
 @keyframes apb{0%{transform:translateY(4px);opacity:.3}50%{opacity:1}100%{transform:translateY(-6px);opacity:.2}}
 .ap-heat{opacity:0}.ap-c.on .ap-heat{opacity:1;animation:mkb 1s ease-in-out infinite}
+
+.ap-zoe .ap-bar.zb i{background:linear-gradient(90deg,#30d158,#a6ff7a)}
+.ap-dream{grid-template-columns:minmax(0,1fr);background:radial-gradient(120% 120% at 80% 20%,rgba(255,60,60,.22),rgba(255,255,255,.03) 60%)!important;border-color:rgba(255,90,74,.35)!important;position:relative;overflow:hidden}
+.dr-txt{display:flex;flex-direction:column;z-index:1}.dr-txt small{color:#ff9a8a;font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:11px}.dr-txt b{font-size:18px}.dr-txt span{color:var(--mut);font-size:13px}
+.dr-car{width:100%;max-width:300px;justify-self:center;filter:drop-shadow(0 10px 16px rgba(0,0,0,.5));animation:drc 4s ease-in-out infinite}
+@keyframes drc{50%{transform:translateY(-3px)}}
