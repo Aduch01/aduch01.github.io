@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=69';
+import {PLACE} from './config.js?v=70';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -41,7 +41,7 @@ const allDev=()=>H.rooms.flatMap(r=>r.dev.map(d=>({...d,room:r})));
 function logIt(t){H.log.unshift({t,at:Date.now()});H.log=H.log.slice(0,30);saveH();renderLog()}
 function lightsOn(){return allDev().filter(d=>d.k==='light'&&d.on).length}
 function homeLoadKW(){let w=0;for(const d of allDev()){if(d.k==='light'&&d.on)w+=12*(d.lvl/100)+3;if((d.k==='plug'||d.k==='heat')&&d.on)w+=d.w||50}
- if(H.heat.on){const ext=EXT??6;w+=clamp((H.heat.set-ext)*95,0,1800)}return w/1000}
+ if(H.heat.on){const ext=EXT??6;w+=clamp((H.heat.set-ext)*95,0,1800)}return w/1000+(typeof AP!=='undefined'&&AP?apLoadKW():0)}
 let EXT=null; // température extérieure réelle (Open-Meteo)
 
 function findDev(id){for(const r of H.rooms){const d=r.dev.find(x=>x.id===id);if(d)return [r,d]}return []}
@@ -186,8 +186,43 @@ function renderChart(){const e=E,W=720,Hh=220,pad=[34,10,24,36];const X=h=>pad[3
  $('#en-stats').innerHTML=[['Produit',f1(e.prod)+' kWh','sur '+f1(tot)+' prévus'],['Consommé',f1(e.cons)+' kWh',''],['Autonomie',f0(clamp(indep,0,100))+' %','sans le réseau'],['Autoconsommation',f0(clamp(auto,0,100))+' %','du solaire utilisé'],['Économie du jour',f1(gain).replace(',',',')+' €','à '+String(SET.prix).replace('.',',')+' €/kWh']].map(([a,b,c])=>`<div class="jv-stat"><small>${a}</small><b>${b}</b><span>${c}</span></div>`).join('')}
 function renderSetup(){$('#en-setup').innerHTML=`<div class="en-set"><label>Panneaux (kWc)<input type="number" min="0.5" max="100" step="0.5" id="en-kwc" value="${SET.kwc}"></label><label>Batterie (kWh)<input type="number" min="1" max="200" step="0.5" id="en-kwh" value="${SET.kwh}"></label><label>Prix du kWh (€)<input type="number" min="0.05" max="1" step="0.01" id="en-prix" value="${SET.prix}"></label></div><div class="hint">Le soleil vient de la météo réelle de ${esc(PLACE.name)}. Les valeurs de la batterie sont simulées tant qu'aucun onduleur n'est branché (Huawei, Enphase, Victron, SMA… se connectent ensuite).</div>`}
 $('#en-setup').addEventListener('change',e=>{const v=+e.target.value;if(!(v>0))return;if(e.target.id==='en-kwc')SET.kwc=v;if(e.target.id==='en-kwh')SET.kwh=v;if(e.target.id==='en-prix')SET.prix=v;store.set('jv-pv',SET);tickEnergy()});
-function tickEnergy(){E=simDay();if(curPg()==='energie'){renderFlow();renderBatt();renderChart();if(!pvPlay)renderPv()}renderCore()}
+let apLast=Date.now();function tickEnergy(){const n=Date.now();if(typeof AP!=='undefined'){tickAp((n-apLast)/60000);apLast=n}E=simDay();if(curPg()==='energie'){renderFlow();renderBatt();renderChart();renderAp();if(!pvPlay)renderPv()}renderCore()}
 
+
+/* =====================================================================
+   ÉNERGIE : appareils (lave-linge, lave-vaisselle, chauffe-eau) — conso en temps réel
+   ===================================================================== */
+const AP_DEF={
+ linge:{n:'Lave-linge',prog:'Coton 40°',min:95,phases:[[0,15,2050,'Chauffe de l\'eau'],[15,70,230,'Lavage'],[70,82,180,'Rinçage'],[82,95,520,'Essorage']]},
+ vaisselle:{n:'Lave-vaisselle',prog:'Éco 50°',min:120,phases:[[0,10,90,'Prélavage'],[10,30,1850,'Chauffe'],[30,85,150,'Lavage'],[85,100,1750,'Rinçage chaud'],[100,120,20,'Séchage']]},
+ eau:{n:'Chauffe-eau',prog:'200 L',min:0}};
+let AP=store.get('jv-ap',null);if(!AP||!AP.linge)AP={linge:{t0:0},vaisselle:{t0:0},eau:{temp:52,on:false,mode:'auto',kwh:0,day:''},kwh:{linge:0,vaisselle:0},day:''};
+const saveAP=()=>store.set('jv-ap',AP);
+function apState(k){const d=AP_DEF[k],a=AP[k];if(!a.t0)return null;const m=(Date.now()-a.t0)/60000;if(m>=d.min){a.t0=0;saveAP();logIt(d.n+' : programme terminé');return null}
+ const p=d.phases.find(p=>m>=p[0]&&m<p[1])||d.phases[d.phases.length-1];return {m,left:Math.ceil(d.min-m),w:p[2]*(0.94+Math.random()*.12),ph:p[3],pct:m/d.min}}
+function eauW(){return AP.eau.on?2400:0}
+function apLoadKW(){let w=0;for(const k of ['linge','vaisselle']){const s=apState(k);if(s)w+=s.w}return (w+eauW())/1000}
+function tickAp(dtMin){const today=new Date().toDateString();if(AP.day!==today){AP.day=today;AP.kwh={linge:0,vaisselle:0};AP.eau.kwh=0}
+ for(const k of ['linge','vaisselle']){const s=apState(k);if(s)AP.kwh[k]+=s.w/1000*dtMin/60}
+ const e=AP.eau,h=new Date().getHours(),creuse=h>=22||h<6,sur=E?E.pv-E.load>1.2:false;
+ const want=e.mode==='force'?true:e.mode==='off'?false:(creuse||sur);
+ if(e.on){e.temp+=2400*dtMin/60/1000/0.232;if(e.temp>=60){e.temp=60;e.on=false}}else{e.temp-=0.012*dtMin*(e.temp-15)/40;if(want&&e.temp<55)e.on=true}
+ if(!want&&e.on&&e.mode!=='force')e.on=false;if(e.on)e.kwh+=2.4*dtMin/60;saveAP()}
+const AP_ICO={
+ linge:`<svg viewBox="0 0 64 64"><rect x="10" y="6" width="44" height="52" rx="7" fill="#e9eef7"/><rect x="10" y="6" width="44" height="11" rx="7" fill="#cdd6e6"/><circle cx="19" cy="11.5" r="2.2" fill="#30d158" class="ap-led"/><rect x="40" y="9.5" width="10" height="4" rx="2" fill="#9aa6bb"/><circle cx="32" cy="37" r="15" fill="#5b6b88"/><circle cx="32" cy="37" r="11.5" fill="#1e3a6e"/><g class="ap-drum"><path d="M24 37a8 8 0 0 1 16 0" fill="none" stroke="#7cc4ff" stroke-width="3" stroke-linecap="round"/><circle cx="28" cy="33" r="1.6" fill="#bfe6ff"/><circle cx="36" cy="41" r="1.6" fill="#bfe6ff"/><path d="M26 42q6 4 12 0" fill="none" stroke="#5ecbff" stroke-width="2" opacity=".7"/></g></svg>`,
+ vaisselle:`<svg viewBox="0 0 64 64"><rect x="10" y="6" width="44" height="52" rx="7" fill="#e9eef7"/><rect x="10" y="6" width="44" height="10" rx="7" fill="#cdd6e6"/><circle cx="46" cy="11" r="2.2" fill="#30d158" class="ap-led"/><rect x="16" y="20" width="32" height="32" rx="4" fill="#1e3a6e"/><g class="ap-bub"><circle cx="24" cy="44" r="2.4" fill="#bfe6ff"/><circle cx="32" cy="40" r="3" fill="#bfe6ff" opacity=".8"/><circle cx="40" cy="45" r="2" fill="#bfe6ff"/><circle cx="28" cy="32" r="1.8" fill="#bfe6ff" opacity=".7"/><circle cx="37" cy="30" r="2.4" fill="#bfe6ff" opacity=".6"/></g><path d="M20 24h24" stroke="#5ecbff" stroke-width="2" stroke-linecap="round" opacity=".6"/></svg>`,
+ eau:`<svg viewBox="0 0 64 64"><rect x="18" y="4" width="28" height="56" rx="14" fill="#e9eef7"/><rect x="18" y="4" width="28" height="56" rx="14" fill="none" stroke="#cdd6e6" stroke-width="2"/><rect x="28" y="14" width="8" height="34" rx="4" fill="#1e2a44"/><rect x="29.5" y="__Y__" width="5" height="__H__" rx="2.5" fill="url(#ap-th)"/><circle cx="32" cy="50" r="5" fill="#ff5a3d"/><g class="ap-heat"><path d="M12 40c-2-3 2-5 0-8M52 40c2-3-2-5 0-8" fill="none" stroke="#ff9f0a" stroke-width="2.4" stroke-linecap="round"/></g><defs><linearGradient id="ap-th" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5a3d"/><stop offset="1" stop-color="#ffcf33"/></linearGradient></defs></svg>`};
+function renderAp(){const g=$('#ap-grid');if(!g)return;
+ const card=(k,on,w,line1,line2,pct,kwh,btns)=>`<div class="ap-c${on?' on':''}" data-ap="${k}"><div class="ap-ic">${k==='eau'?AP_ICO.eau.replace('__Y__',(48-34*(AP.eau.temp-15)/45).toFixed(1)).replace('__H__',(34*(AP.eau.temp-15)/45).toFixed(1)):AP_ICO[k]}</div>
+  <div class="ap-t"><b>${AP_DEF[k].n}</b><small>${line1}</small></div><div class="ap-w"><b>${w>=1000?f1(w/1000)+'<i> kW</i>':f0(w)+'<i> W</i>'}</b><small>${line2}</small></div>
+  <div class="ap-bar"><i style="width:${Math.round(pct*100)}%"></i></div><div class="ap-f"><span>Aujourd'hui : <b>${f1(kwh)} kWh</b> · ${f1(kwh*SET.prix).replace('.',',')} €</span>${btns}</div></div>`;
+ let tot=0;const out=['linge','vaisselle'].map(k=>{const s=apState(k);if(s)tot+=s.w;return card(k,!!s,s?s.w:0,s?AP_DEF[k].prog+' · '+s.ph:'Arrêt',s?'reste '+(s.left>=60?Math.floor(s.left/60)+' h '+String(s.left%60).padStart(2,'0'):s.left+' min'):'prêt',s?s.pct:0,AP.kwh[k],`<button type="button" class="chip" data-apa="${k}">${s?'Arrêter':'▶ Lancer'}</button>`)});
+ const e=AP.eau;tot+=eauW();
+ out.push(card('eau',e.on,eauW(),`${Math.round(e.temp)} °C · ${e.on?'chauffe':'à température'}`,e.mode==='auto'?'heures creuses + surplus solaire':e.mode==='force'?'marche forcée':'coupé',(e.temp-15)/45,e.kwh,`<div class="mz-seg"><button type="button" data-apm="auto" class="${e.mode==='auto'?'on':''}">Auto</button><button type="button" data-apm="force" class="${e.mode==='force'?'on':''}">Forcer</button><button type="button" data-apm="off" class="${e.mode==='off'?'on':''}">Off</button></div>`));
+ g.innerHTML=out.join('');$('#ap-sum').textContent=tot>5?'en ce moment : '+kW(tot/1000):'tout est à l\'arrêt'}
+$('#ap-grid')?.addEventListener('click',e=>{const a=e.target.closest('[data-apa]'),m=e.target.closest('[data-apm]');
+ if(a){const k=a.dataset.apa;AP[k].t0=AP[k].t0?0:Date.now();logIt(AP_DEF[k].n+(AP[k].t0?' lancé ('+AP_DEF[k].prog+')':' arrêté'));saveAP();tickEnergy();renderAp()}
+ if(m){AP.eau.mode=m.dataset.apm;if(m.dataset.apm==='force')AP.eau.on=AP.eau.temp<60;if(m.dataset.apm==='off')AP.eau.on=false;logIt('Chauffe-eau : '+{auto:'mode auto',force:'marche forcée',off:'coupé'}[m.dataset.apm]);saveAP();tickEnergy();renderAp()}});
 /* =====================================================================
    NOYAU de l'accueil (réacteur)
    ===================================================================== */
@@ -282,14 +317,14 @@ let rdQT;$('#rr-q').addEventListener('input',e=>{clearTimeout(rdQT);rdQT=setTime
    ===================================================================== */
 const AMB_C=document.createElement('canvas');AMB_C.className='amb';AMB_C.setAttribute('aria-hidden','true');
 document.querySelector('.aurora')?.after(AMB_C);
-const ac=AMB_C.getContext('2d');let AK='',AP=[],AW=0,AH=0,ARaf=0,AFlash=0,AStar=null,AFromApp=false;
+const ac=AMB_C.getContext('2d');let AK='',APT=[],AW=0,AH=0,ARaf=0,AFlash=0,AStar=null,AFromApp=false;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function ambFromCode(c,day){AFromApp=true;let k='cloud';if(c<=1)k='sun';else if(c<=3)k='cloud';else if(c<=48)k='fog';else if(c<=67||(c>=80&&c<=82))k='rain';else if(c<=77||c===85||c===86)k='snow';else if(c>=95)k='storm';
  if(!day&&(k==='sun'))k='night';if(!day&&k==='cloud')k='nightcloud';setAmb(k)}
 function setAmb(k){if(!k||k===AK)return;AK=k;const R=document.documentElement;R.className=R.className.replace(/\bamb-\S+/g,'').trim();R.classList.add('amb-'+k);ambSize();ambSeed();if(!ARaf&&!RM)ARaf=requestAnimationFrame(ambDraw);if(RM)ambDraw(0)}
 function ambSize(){const d=Math.min(1.5,devicePixelRatio||1);AW=innerWidth;AH=innerHeight;AMB_C.width=AW*d;AMB_C.height=AH*d;ac.setTransform(d,0,0,d,0,0)}
 function ambSeed(){const n={sun:26,cloud:9,nightcloud:9,rain:150,storm:220,snow:130,fog:7,night:160}[AK]||20;
- AP=Array.from({length:n},(_,i)=>({x:Math.random()*AW,y:Math.random()*AH,v:.4+Math.random(),s:Math.random(),p:Math.random()*6.283,i}))}
+ APT=Array.from({length:n},(_,i)=>({x:Math.random()*AW,y:Math.random()*AH,v:.4+Math.random(),s:Math.random(),p:Math.random()*6.283,i}))}
 addEventListener('resize',()=>{ambSize();ambSeed()});
 function cloudBlob(x,y,r,a){const g=ac.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(225,232,245,${a})`);g.addColorStop(1,'rgba(225,232,245,0)');ac.fillStyle=g;ac.beginPath();ac.arc(x,y,r,0,7);ac.fill()}
 function ambDraw(t){ARaf=0;if(document.hidden){return}ac.clearRect(0,0,AW,AH);const k=AK,W=AW,H=AH;
@@ -297,24 +332,24 @@ function ambDraw(t){ARaf=0;if(document.hidden){return}ac.clearRect(0,0,AW,AH);co
   const sx=W*.86,sy=H*.1,R=Math.max(W,H);ac.save();ac.translate(sx,sy);ac.rotate(t/60000);
   for(let i=0;i<14;i++){ac.rotate(Math.PI*2/14);const g=ac.createLinearGradient(0,0,R*.9,0);g.addColorStop(0,'rgba(255,214,120,.16)');g.addColorStop(1,'rgba(255,214,120,0)');ac.fillStyle=g;ac.beginPath();ac.moveTo(0,0);ac.lineTo(R*.9,-R*.05);ac.lineTo(R*.9,R*.05);ac.fill()}ac.restore();
   const g=ac.createRadialGradient(sx,sy,0,sx,sy,R*.35);g.addColorStop(0,'rgba(255,240,190,.55)');g.addColorStop(.25,'rgba(255,190,90,.18)');g.addColorStop(1,'rgba(255,170,60,0)');ac.fillStyle=g;ac.fillRect(0,0,W,H);
-  for(const p of AP){p.y-=.18*p.v;p.x+=Math.sin(t/3000+p.p)*.25;if(p.y<-10){p.y=H+10;p.x=Math.random()*W}const a=.25+.35*Math.abs(Math.sin(t/1500+p.p));ac.fillStyle=`rgba(255,226,150,${a})`;ac.beginPath();ac.arc(p.x,p.y,.8+p.s*1.8,0,7);ac.fill()}}
+  for(const p of APT){p.y-=.18*p.v;p.x+=Math.sin(t/3000+p.p)*.25;if(p.y<-10){p.y=H+10;p.x=Math.random()*W}const a=.25+.35*Math.abs(Math.sin(t/1500+p.p));ac.fillStyle=`rgba(255,226,150,${a})`;ac.beginPath();ac.arc(p.x,p.y,.8+p.s*1.8,0,7);ac.fill()}}
  else if(k==='cloud'||k==='nightcloud'||k==='fog'){ // nuages ou brume qui dérivent
-  const fog=k==='fog';for(const p of AP){p.x+=(.08+p.v*.12)*(fog?1.6:1);if(p.x-400>W)p.x=-400;const y=fog?H*(.25+p.i/AP.length*.8):H*(.05+(p.i%5)*.11),r=fog?W*.45:180+p.s*260;
+  const fog=k==='fog';for(const p of APT){p.x+=(.08+p.v*.12)*(fog?1.6:1);if(p.x-400>W)p.x=-400;const y=fog?H*(.25+p.i/APT.length*.8):H*(.05+(p.i%5)*.11),r=fog?W*.45:180+p.s*260;
    if(fog){const g=ac.createLinearGradient(0,y-80,0,y+80);g.addColorStop(0,'rgba(210,220,235,0)');g.addColorStop(.5,`rgba(210,220,235,${.06+p.s*.06})`);g.addColorStop(1,'rgba(210,220,235,0)');ac.fillStyle=g;ac.fillRect(0,y-80,W,160)}
    else{const a=k==='nightcloud'?.05:.09;cloudBlob(p.x,y,r,a);cloudBlob(p.x+r*.6,y+20,r*.7,a);cloudBlob(p.x-r*.5,y+30,r*.6,a)}}
   if(k==='nightcloud')ambStars(t,.35)}
  else if(k==='rain'||k==='storm'){ // pluie en biais + gouttes sur la vitre + éclairs
   const st=k==='storm';ac.lineCap='round';
-  for(const p of AP){const sp=st?16:11;p.y+=sp+p.v*sp;p.x-=st?4:2;if(p.y>H){p.y=-30;p.x=Math.random()*W*1.15}const l=14+p.v*14;ac.strokeStyle=`rgba(170,205,255,${.12+p.s*.28})`;ac.lineWidth=.8+p.s*1.2;ac.beginPath();ac.moveTo(p.x,p.y);ac.lineTo(p.x-(st?4:2),p.y+l);ac.stroke()}
+  for(const p of APT){const sp=st?16:11;p.y+=sp+p.v*sp;p.x-=st?4:2;if(p.y>H){p.y=-30;p.x=Math.random()*W*1.15}const l=14+p.v*14;ac.strokeStyle=`rgba(170,205,255,${.12+p.s*.28})`;ac.lineWidth=.8+p.s*1.2;ac.beginPath();ac.moveTo(p.x,p.y);ac.lineTo(p.x-(st?4:2),p.y+l);ac.stroke()}
   for(let i=0;i<24;i++){const x=(i*137.7%1)*W||((i*373)%W),y=((i*211)%H),r=2+(i%4);ac.fillStyle='rgba(200,225,255,.07)';ac.beginPath();ac.arc((i*397)%W,y,r,0,7);ac.fill()}
   if(st){if(AFlash<=0&&Math.random()<.004)AFlash=1;if(AFlash>0){ac.fillStyle=`rgba(210,220,255,${AFlash*.35})`;ac.fillRect(0,0,W,H);AFlash-=.06}}}
  else if(k==='snow'){ // flocons en 3 plans
-  for(const p of AP){const z=.4+p.s;p.y+=.35+z*1.1;p.x+=Math.sin(t/1800+p.p)*.6*z;if(p.y>H+6){p.y=-6;p.x=Math.random()*W}ac.fillStyle=`rgba(255,255,255,${.35+p.s*.55})`;ac.beginPath();ac.arc(p.x,p.y,.8+z*2.4,0,7);ac.fill()}
+  for(const p of APT){const z=.4+p.s;p.y+=.35+z*1.1;p.x+=Math.sin(t/1800+p.p)*.6*z;if(p.y>H+6){p.y=-6;p.x=Math.random()*W}ac.fillStyle=`rgba(255,255,255,${.35+p.s*.55})`;ac.beginPath();ac.arc(p.x,p.y,.8+z*2.4,0,7);ac.fill()}
   const g=ac.createLinearGradient(0,H*.75,0,H);g.addColorStop(0,'rgba(220,240,255,0)');g.addColorStop(1,'rgba(220,240,255,.08)');ac.fillStyle=g;ac.fillRect(0,0,W,H)}
  else if(k==='night'){ambStars(t,1);const mx=W*(W>900?.445:.8),my=H*(W>900?.08:.05),g=ac.createRadialGradient(mx,my,0,mx,my,H*.35);g.addColorStop(0,'rgba(200,215,255,.22)');g.addColorStop(1,'rgba(200,215,255,0)');ac.fillStyle=g;ac.fillRect(0,0,W,H);
   ac.fillStyle='rgba(240,244,255,.9)';ac.beginPath();ac.arc(mx,my,16,0,7);ac.fill();ac.fillStyle='rgba(7,8,22,.92)';ac.beginPath();ac.arc(mx+7,my-5,14,0,7);ac.fill()}
  if(!RM)ARaf=requestAnimationFrame(ambDraw)}
-function ambStars(t,a){for(const p of AP){const tw=.3+.7*Math.abs(Math.sin(t/1400*p.v+p.p));ac.fillStyle=`rgba(255,255,255,${tw*.75*a})`;ac.beginPath();ac.arc(p.x,p.y*.8,.5+p.s*1.3,0,7);ac.fill()}
+function ambStars(t,a){for(const p of APT){const tw=.3+.7*Math.abs(Math.sin(t/1400*p.v+p.p));ac.fillStyle=`rgba(255,255,255,${tw*.75*a})`;ac.beginPath();ac.arc(p.x,p.y*.8,.5+p.s*1.3,0,7);ac.fill()}
  if(a===1){if(!AStar&&Math.random()<.0025)AStar={x:Math.random()*AW*.7,y:Math.random()*AH*.3,l:0};if(AStar){AStar.l+=.025;const x=AStar.x+AStar.l*300,y=AStar.y+AStar.l*130,g=ac.createLinearGradient(x-90,y-39,x,y);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,`rgba(255,255,255,${.9*(1-AStar.l)})`);ac.strokeStyle=g;ac.lineWidth=1.6;ac.beginPath();ac.moveTo(x-90,y-39);ac.lineTo(x,y);ac.stroke();if(AStar.l>=1)AStar=null}}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!ARaf&&AK&&!RM)ARaf=requestAnimationFrame(ambDraw)});
 /* la météo de l'accueil (déjà calculée par l'appli) a la priorité */
