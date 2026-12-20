@@ -959,3 +959,4 @@ body.pg-moving .h2-wxcard::after,body.pg-moving .h2-time .clock .col{animation-p
 }
 .h2-time .clock .col{color:#8fd3ff!important}
 .h2-time .clock .sl span{background:linear-gradient(180deg,#fff 40%,#9ad8ff 100%);-webkit-background-clip:text;background-clip:text}
+.rd-unmute{background:linear-gradient(#ffd98a,#e8a94a)!important;animation:colon 1.2s ease-in-out infinite}

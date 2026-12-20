@@ -3,7 +3,7 @@
 import {initializeApp} from './lib/firebase-app.js';
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from './lib/firebase-firestore.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from './lib/firebase-auth.js';
-import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=59';
+import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=60';
 
 /* état partagé déclaré en premier : évite les erreurs « before initialization » au démarrage */
 var curPage='',firstGo=true,wxKind='',wxP=[],wxRaf=0,wxVis=true,flash=0;
@@ -519,10 +519,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tomenu]');
 var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var MO=null;
 function fxBadge(t,ok){const b=$('#fxinfo');if(b){b.textContent=t;b.classList.toggle('ok',!!ok)}}
-fxBadge(RM?'Version 59 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 59 · chargement des animations…');
+fxBadge(RM?'Version 60 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 60 · chargement des animations…');
 if(!RM){const sc=document.createElement('script');sc.src='lib/motion.js';sc.async=true;
- sc.onerror=()=>fxBadge('Version 59 · animations non chargées (connexion ?)');
- sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 59 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 59 · animations non chargées')};document.head.appendChild(sc)}
+ sc.onerror=()=>fxBadge('Version 60 · animations non chargées (connexion ?)');
+ sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 60 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 60 · animations non chargées')};document.head.appendChild(sc)}
 const SPR={type:'spring',stiffness:420,damping:28};
 function fx(el,kf,o){if(!MO||!el)return null;try{return MO.animate(el,kf,{type:'spring',stiffness:420,damping:28,...o})}catch(e){return null}}
 function fxView(v){if(!MO||!v)return;
@@ -939,7 +939,7 @@ $('#kb-board').addEventListener('click',e=>{if(Date.now()-(kDrag?.end||0)<300)re
  PG.addEventListener('touchcancel',reset,{passive:true})}
 
 /* ---------- paramètres cachés (appui long sur l'heure) ---------- */
-let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'59'+' · '+location.host;status(S.canW?'':'');
+let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'60'+' · '+location.host;status(S.canW?'':'');
  fx($('.set-card'),{opacity:[0,1],scale:[.92,1],y:[20,0]},{stiffness:340,damping:24})}
 function closeSettings(then){if(!$('#settings').hidden)ovClose('settings',then);else then&&then()}
 $('#set-x').addEventListener('click',()=>closeSettings());
@@ -971,7 +971,7 @@ $('#fs').addEventListener('click',async()=>{try{document.fullscreenElement?await
 lockUI();rerender();renderWx();
 
 /* ---------- mise à jour automatique : recharge la page quand une nouvelle version est en ligne ---------- */
-{const APPV='59';
+{const APPV='60';
  async function chk(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j.v&&j.v!==APPV&&!editing&&$('#vo').hidden&&!document.querySelector('textarea:focus,input:focus')){location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash)}}catch(e){}}
  setInterval(chk,3*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setTimeout(chk,4000)}
@@ -988,7 +988,7 @@ const FMIN=87.5,FMAX=108,PXM=120;
 let RD={on:false,f:87.8,vol:.8,st:null,want:null,ctx:null,ng:null,live:false};
 try{const j=JSON.parse(localStorage.getItem('radio-v1')||'null');if(j){RD.f=+j.f||87.8;RD.vol=j.vol??.8}}catch(e){}
 let RPRE=[87.8,104.3,100.3,105.1,103.1,90.4];try{const j=JSON.parse(localStorage.getItem('radio-pre')||'null');if(Array.isArray(j)&&j.length===6)RPRE=j}catch(e){}
-const RA=new Audio();RA.preload='none';RA.crossOrigin=null;
+const RA=new Audio();RA.preload='none';window.__ra=RA;
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const rdSave=()=>{try{localStorage.setItem('radio-v1',JSON.stringify({f:RD.f,vol:RD.vol}))}catch(e){}};
 function nearest(f){let b=null,d=9;for(const s of ST){const x=Math.abs(s.f-f);if(x<d){d=x;b=s}}return [b,d]}
@@ -1001,15 +1001,16 @@ const strength=d=>d<=.08?1:d>=.3?0:1-(d-.08)/.22;
 function noiseInit(){if(RD.ctx)return;try{const C=new (window.AudioContext||window.webkitAudioContext)(),len=C.sampleRate*2,b=C.createBuffer(1,len,C.sampleRate),d=b.getChannelData(0);
  let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+.04*w)/1.04;d[i]=w*.55+last*2.2*(Math.random()<.002?3:1)}
  const src=C.createBufferSource();src.buffer=b;src.loop=true;const bp=C.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2400;bp.Q.value=.6;const g=C.createGain();g.gain.value=0;src.connect(bp).connect(g).connect(C.destination);src.start();RD.ctx=C;RD.ng=g}catch(e){}}
-function mix(){const [s,d]=nearest(RD.f),k=RD.on?strength(d):0,tuned=k>0&&RD.st===s&&RD.live;
+function mix(){const [s,d]=nearest(RD.f),k=RD.on?strength(d):0,tuned=k>0&&RD.st===s&&RD.live,loading=k>0&&RD.st===s&&!RD.live;
  if(RD.ng){const nz=RD.on?(tuned?(1-k)*.5:(k>0?.25:.55))*RD.vol*.45:0;RD.ng.gain.setTargetAtTime(nz,RD.ctx.currentTime,.05)}
- if(IOS)RA.muted=!(tuned&&k>.45);else RA.volume=Math.max(0,Math.min(1,tuned?k*RD.vol:0));
+ if(IOS)RA.muted=!((tuned||loading)&&k>.45);else RA.volume=Math.max(0,Math.min(1,(tuned||loading)?k*RD.vol:0));
  const eye=$('#rd-eye');if(eye)eye.style.setProperty('--k',tuned?k:k*.25);
  $('#rd-f').textContent=RD.f.toFixed(1);$('#rd-name').textContent=!RD.on?'Éteinte':k>0?s.n:'· · ·';
- $('#rd-state').textContent=!RD.on?'Allume le poste, puis tourne le bouton':k===0?'Recherche… tourne le bouton':RD.st!==s||!RD.live?(RD.err===s?'Pas de signal pour cette station':'Accord en cours…'):k<1?'Affine le réglage…':'♪ En direct';
- const m=$('#rd-mini');if(m){m.hidden=!(RD.on&&tuned&&curPage!=='radio');$('#rd-mname').textContent=s?s.n:'Radio'}
+ $('#rd-state').textContent=RD.on&&RD.blocked?'🔇 Son bloqué par le navigateur : touche « Activer le son »':!RD.on?'Allume le poste, puis tourne le bouton':k===0?'Recherche… tourne le bouton':RD.st!==s||!RD.live?(RD.err===s?'Pas de signal pour cette station':'Accord en cours…'):k<1?'Affine le réglage…':'♪ En direct';
+ const ub=$('#rd-unmute');if(ub)ub.hidden=!(RD.on&&RD.blocked);const m=$('#rd-mini');if(m){m.hidden=!(RD.on&&tuned&&curPage!=='radio');$('#rd-mname').textContent=s?s.n:'Radio'}
  document.querySelectorAll('.rd-pre').forEach(b=>b.classList.toggle('on',RD.on&&Math.abs(+b.dataset.pf-RD.f)<.06))}
 let tuneT;
+function tuneNow(){clearTimeout(tuneT);tune()}
 function setF(f,anim){f=Math.round(Math.max(FMIN,Math.min(FMAX,f))*20)/20;RD.f=f;const S=$('#rd-scale'),D=$('#rd-dial');
  if(S&&D){S.style.transition=anim?'transform .6s cubic-bezier(.2,.8,.2,1)':'none';S.style.transform=`translateX(${D.clientWidth/2-(f-FMIN)*PXM}px)`}
  const K=$('#rd-knob');if(K)K.style.setProperty('--a',((f-FMIN)*90)+'deg');mix();rdSave();clearTimeout(tuneT);tuneT=setTimeout(tune,anim?650:350)}
@@ -1017,8 +1018,8 @@ async function rbFind(name){/* secours : annuaire public radio-browser pour retr
  for(const h of ['de1','nl1','at1']){try{const r=await fetch(`https://${h}.api.radio-browser.info/json/stations/search?name=${encodeURIComponent(name)}&countrycode=FR&hidebroken=true&order=clickcount&reverse=true&limit=8`);if(!r.ok)continue;
   const L=await r.json();const x=L.find(s=>/^https:/.test(s.url_resolved)&&/mp3|aac/i.test(s.codec));if(x)return x.url_resolved}catch(e){}}return null}
 async function tune(){if(!RD.on)return;const [s,d]=nearest(RD.f);if(strength(d)===0||RD.st===s)return;RD.st=s;RD.live=false;RD.err=null;mix();
- const tryUrl=u=>new Promise(res=>{let done=false;const fin=ok=>{if(done)return;done=true;RA.removeEventListener('playing',ok1);RA.removeEventListener('error',ko);clearTimeout(t);res(ok)};const ok1=()=>fin(true),ko=()=>fin(false),t=setTimeout(()=>fin(false),9000);
-  RA.addEventListener('playing',ok1);RA.addEventListener('error',ko);RA.src=u;RA.play().catch(()=>fin(false))});
+ const tryUrl=u=>new Promise(res=>{let done=false;const fin=ok=>{if(done)return;done=true;RA.removeEventListener('playing',ok1);RA.removeEventListener('error',ko);clearTimeout(t);res(ok)};const ok1=()=>fin(true),ko=()=>fin(false);let t=setTimeout(()=>fin(false),9000);
+  RA.addEventListener('playing',ok1);RA.addEventListener('error',ko);RA.src=u;if(!IOS)RA.volume=Math.max(.05,strength(nearest(RD.f)[1])*RD.vol);RA.play().then(()=>{RD.blocked=false}).catch(er=>{if(er&&er.name==='NotAllowedError'){RD.blocked=true;mix();clearTimeout(t);t=setTimeout(()=>fin(false),60000)}else fin(false)})});
  let ok=await tryUrl(s.alt||s.u);if(RD.st!==s)return;
  if(!ok){const u=await rbFind(s.n.replace('&','et'));if(RD.st!==s)return;if(u){s.alt=u;ok=await tryUrl(u)}}
  if(RD.st!==s)return;RD.live=ok;if(!ok){RD.err=s;RA.removeAttribute('src');RA.load()}
@@ -1029,15 +1030,17 @@ function power(on){RD.on=on;const P=$('#rd-power');P.setAttribute('aria-pressed'
  else{RA.pause();RA.removeAttribute('src');RA.load();RD.st=null;RD.live=false;if(RD.ng)RD.ng.gain.setTargetAtTime(0,RD.ctx.currentTime,.05)}
  mix()}
 $('#rd-power').addEventListener('click',()=>power(!RD.on));
+$('#rd-unmute').addEventListener('click',()=>{if(RD.ctx&&RD.ctx.state==='suspended')RD.ctx.resume();RA.play().then(()=>{RD.blocked=false;mix()}).catch(()=>{})});
 $('#rd-mx').addEventListener('click',()=>power(false));$('#rd-mgo').addEventListener('click',()=>nav('radio'));
-RA.addEventListener('pause',()=>{if(RD.on&&RD.live&&!RA.src.startsWith('data:'))setTimeout(()=>{if(RD.on&&RA.paused&&RD.live)RA.play().catch(()=>{})},400)});
-const seek=dir=>{const L=dir>0?ST.filter(s=>s.f>RD.f+.06):ST.filter(s=>s.f<RD.f-.06).reverse();const t=L[0]||(dir>0?ST[0]:ST[ST.length-1]);if(!RD.on)power(true);setF(t.f,true)};
+RA.addEventListener('pause',()=>{if(RD.on&&RD.live&&!RA.src.startsWith('data:'))setTimeout(()=>{if(RD.on&&RA.paused&&RD.live)RA.play().then(()=>{RD.blocked=false;mix()}).catch(er=>{if(er&&er.name==='NotAllowedError'){RD.blocked=true;mix()}})},400)});
+RA.addEventListener('playing',()=>{if(RD.blocked){RD.blocked=false;mix()}});
+const seek=dir=>{const L=dir>0?ST.filter(s=>s.f>RD.f+.06):ST.filter(s=>s.f<RD.f-.06).reverse();const t=L[0]||(dir>0?ST[0]:ST[ST.length-1]);if(!RD.on)power(true);setF(t.f,true);tuneNow()};
 $('#rd-up').addEventListener('click',()=>seek(1));$('#rd-down').addEventListener('click',()=>seek(-1));
 /* glisser le cadran (avec élan) */
 {const D=$('#rd-dial');let x0=null,f0=0,v=0,lt=0,lx=0,raf=0,moved=false;
  D.addEventListener('pointerdown',e=>{cancelAnimationFrame(raf);x0=e.clientX;f0=RD.f;lx=x0;lt=performance.now();v=0;moved=false;D.setPointerCapture(e.pointerId)});
  D.addEventListener('pointermove',e=>{if(x0==null)return;const dx=e.clientX-x0;if(Math.abs(dx)>4)moved=true;const t=performance.now();v=(e.clientX-lx)/Math.max(1,t-lt);lx=e.clientX;lt=t;setF(f0-dx/PXM)});
- const up=e=>{if(x0==null)return;x0=null;if(!moved){const b=e.target.closest&&e.target.closest('[data-rdf]');if(b){if(!RD.on)power(true);setF(+b.dataset.rdf,true)}return}
+ const up=e=>{if(x0==null)return;x0=null;if(!moved){const b=e.target.closest&&e.target.closest('[data-rdf]');if(b){if(!RD.on)power(true);setF(+b.dataset.rdf,true);tuneNow()}return}
   let vel=-v/PXM*16;const step=()=>{if(Math.abs(vel)<.002)return;setF(RD.f+vel);vel*=.92;raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};
  D.addEventListener('pointerup',up);D.addEventListener('pointercancel',()=>{x0=null});
  D.addEventListener('wheel',e=>{e.preventDefault();setF(RD.f+(e.deltaY>0?.1:-.1))},{passive:false})}
@@ -1055,7 +1058,7 @@ function renderPre(){$('#rd-presets').innerHTML=RPRE.map((f,i)=>{const [s,d]=nea
 {let lp=null,fired=false;const P=$('#rd-presets');
  P.addEventListener('pointerdown',e=>{const b=e.target.closest('.rd-pre');if(!b)return;fired=false;lp=setTimeout(()=>{fired=true;RPRE[+b.dataset.pi]=RD.f;try{localStorage.setItem('radio-pre',JSON.stringify(RPRE))}catch(_){}renderPre();if(navigator.vibrate)navigator.vibrate(30);toastTop('Touche '+(+b.dataset.pi+1)+' : '+RD.f.toFixed(1)+' mémorisée',true)},650)});
  ['pointerup','pointercancel','pointerleave'].forEach(t=>P.addEventListener(t,()=>clearTimeout(lp)));
- P.addEventListener('click',e=>{const b=e.target.closest('.rd-pre');if(!b||fired)return;if(!RD.on)power(true);setF(+b.dataset.pf,true)})}
+ P.addEventListener('click',e=>{const b=e.target.closest('.rd-pre');if(!b||fired)return;if(!RD.on)power(true);setF(+b.dataset.pf,true);tuneNow()})}
 renderPre();setVol(RD.vol);setF(RD.f);
 addEventListener('resize',()=>setF(RD.f));
 function rdVoice(t){const s=ST.find(x=>t.includes(N(x.n).replace(/[^a-z0-9 ]/g,'').trim()));nav('radio');if(!RD.on)power(true);if(s){setF(s.f,true);return s.n}return null}
@@ -1084,4 +1087,4 @@ $('#tv-screen').addEventListener('click',e=>{if(e.target.id==='tv-stop'){tvCur=n
 function tvLeave(){if(tvCur&&tvCur.yt){const f=$('#tv-screen iframe');if(f)f.remove();tvCur=null;$('#tv-screen').innerHTML='<div class="tv-idle"><span>📺</span><b>Choisis une chaîne</b><small>Comme sur la télécommande : touche un numéro.</small></div>';document.querySelectorAll('.tv-ch.on').forEach(b=>b.classList.remove('on'))}}
 
 window.__st=()=>({page:curPage,org:editing,okd:OKD,micOn:wOn,vo:!$('#vo').hidden,recette:!!SHEET,param:!$('#settings').hidden});
-window.__V='59';window.__ok=true;
+window.__V='60';window.__ok=true;
