@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=56">
+<link rel="stylesheet" href="style.css?v=57">
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -71,34 +71,17 @@
 <div class="owner-id" id="uid" hidden></div>
 <div class="fxinfo glass" id="fxinfo"></div>
 <div class="pager" id="pager">
-  <section class="page home-pg" id="v-home" data-page="home"><div class="pg">
-    <header class="top">
-    <div class="lock"><div class="lock-top"><button class="gear" id="gear" type="button" aria-label="Paramètres"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7.3 7.3 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.6a7.3 7.3 0 0 0-1.7 1l-2.4-1a.5.5 0 0 0-.6.2L2.5 8.8a.5.5 0 0 0 .1.6l2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3c.1.2.4.3.6.2l2.4-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .2.3.4.5.4h3.8c.2 0 .5-.2.5-.4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.4 1c.2.1.5 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button><div class="greet" id="greet"></div></div><div class="lock-main"><div class="dial" id="dial" aria-hidden="true">
-  <svg viewBox="0 0 200 200">
-   <defs>
-    <radialGradient id="dl-face" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#2a2f63"/><stop offset=".65" stop-color="#121533"/><stop offset="1" stop-color="#0a0c22"/></radialGradient>
-    <linearGradient id="dl-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ecbff"/><stop offset=".5" stop-color="#8b7bff"/><stop offset="1" stop-color="#ff4f8b"/></linearGradient>
-    <linearGradient id="dl-bezel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient>
-    <linearGradient id="dl-hand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c9d3ff"/></linearGradient>
-    <filter id="dl-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-    <filter id="dl-sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#000" flood-opacity=".5"/></filter>
-   </defs>
-   <circle cx="100" cy="100" r="99" fill="url(#dl-face)"/>
-   <circle cx="100" cy="100" r="97" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="5"/>
-   <circle id="dl-sec" cx="100" cy="100" r="97" fill="none" stroke="url(#dl-ring)" stroke-width="5" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="609.5" stroke-dashoffset="609.5" filter="url(#dl-glow)"/>
-   <g class="ticks"><line x1="100.00" y1="14.00" x2="100.00" y2="6.00" class="tk tk5"/><line x1="109.30" y1="11.49" x2="109.83" y2="6.51" class="tk"/><line x1="118.50" y1="12.94" x2="119.54" y2="8.05" class="tk"/><line x1="127.50" y1="15.36" x2="129.05" y2="10.60" class="tk"/><line x1="136.20" y1="18.69" x2="138.23" y2="14.13" class="tk"/><line x1="143.00" y1="25.52" x2="147.00" y2="18.59" class="tk tk5"/><line x1="152.31" y1="28.00" x2="155.25" y2="23.95" class="tk"/><line x1="159.55" y1="33.86" x2="162.90" y2="30.14" class="tk"/><line x1="166.14" y1="40.45" x2="169.86" y2="37.10" class="tk"/><line x1="172.00" y1="47.69" x2="176.05" y2="44.75" class="tk"/><line x1="174.48" y1="57.00" x2="181.41" y2="53.00" class="tk tk5"/><line x1="181.31" y1="63.80" x2="185.87" y2="61.77" class="tk"/><line x1="184.64" y1="72.50" x2="189.40" y2="70.95" class="tk"/><line x1="187.06" y1="81.50" x2="191.95" y2="80.46" class="tk"/><line x1="188.51" y1="90.70" x2="193.49" y2="90.17" class="tk"/><line x1="186.00" y1="100.00" x2="194.00" y2="100.00" class="tk tk5"/><line x1="188.51" y1="109.30" x2="193.49" y2="109.83" class="tk"/><line x1="187.06" y1="118.50" x2="191.95" y2="119.54" class="tk"/><line x1="184.64" y1="127.50" x2="189.40" y2="129.05" class="tk"/><line x1="181.31" y1="136.20" x2="185.87" y2="138.23" class="tk"/><line x1="174.48" y1="143.00" x2="181.41" y2="147.00" class="tk tk5"/><line x1="172.00" y1="152.31" x2="176.05" y2="155.25" class="tk"/><line x1="166.14" y1="159.55" x2="169.86" y2="162.90" class="tk"/><line x1="159.55" y1="166.14" x2="162.90" y2="169.86" class="tk"/><line x1="152.31" y1="172.00" x2="155.25" y2="176.05" class="tk"/><line x1="143.00" y1="174.48" x2="147.00" y2="181.41" class="tk tk5"/><line x1="136.20" y1="181.31" x2="138.23" y2="185.87" class="tk"/><line x1="127.50" y1="184.64" x2="129.05" y2="189.40" class="tk"/><line x1="118.50" y1="187.06" x2="119.54" y2="191.95" class="tk"/><line x1="109.30" y1="188.51" x2="109.83" y2="193.49" class="tk"/><line x1="100.00" y1="186.00" x2="100.00" y2="194.00" class="tk tk5"/><line x1="90.70" y1="188.51" x2="90.17" y2="193.49" class="tk"/><line x1="81.50" y1="187.06" x2="80.46" y2="191.95" class="tk"/><line x1="72.50" y1="184.64" x2="70.95" y2="189.40" class="tk"/><line x1="63.80" y1="181.31" x2="61.77" y2="185.87" class="tk"/><line x1="57.00" y1="174.48" x2="53.00" y2="181.41" class="tk tk5"/><line x1="47.69" y1="172.00" x2="44.75" y2="176.05" class="tk"/><line x1="40.45" y1="166.14" x2="37.10" y2="169.86" class="tk"/><line x1="33.86" y1="159.55" x2="30.14" y2="162.90" class="tk"/><line x1="28.00" y1="152.31" x2="23.95" y2="155.25" class="tk"/><line x1="25.52" y1="143.00" x2="18.59" y2="147.00" class="tk tk5"/><line x1="18.69" y1="136.20" x2="14.13" y2="138.23" class="tk"/><line x1="15.36" y1="127.50" x2="10.60" y2="129.05" class="tk"/><line x1="12.94" y1="118.50" x2="8.05" y2="119.54" class="tk"/><line x1="11.49" y1="109.30" x2="6.51" y2="109.83" class="tk"/><line x1="14.00" y1="100.00" x2="6.00" y2="100.00" class="tk tk5"/><line x1="11.49" y1="90.70" x2="6.51" y2="90.17" class="tk"/><line x1="12.94" y1="81.50" x2="8.05" y2="80.46" class="tk"/><line x1="15.36" y1="72.50" x2="10.60" y2="70.95" class="tk"/><line x1="18.69" y1="63.80" x2="14.13" y2="61.77" class="tk"/><line x1="25.52" y1="57.00" x2="18.59" y2="53.00" class="tk tk5"/><line x1="28.00" y1="47.69" x2="23.95" y2="44.75" class="tk"/><line x1="33.86" y1="40.45" x2="30.14" y2="37.10" class="tk"/><line x1="40.45" y1="33.86" x2="37.10" y2="30.14" class="tk"/><line x1="47.69" y1="28.00" x2="44.75" y2="23.95" class="tk"/><line x1="57.00" y1="25.52" x2="53.00" y2="18.59" class="tk tk5"/><line x1="63.80" y1="18.69" x2="61.77" y2="14.13" class="tk"/><line x1="72.50" y1="15.36" x2="70.95" y2="10.60" class="tk"/><line x1="81.50" y1="12.94" x2="80.46" y2="8.05" class="tk"/><line x1="90.70" y1="11.49" x2="90.17" y2="6.51" class="tk"/></g>
-   <g class="nums"><text x="100.0" y="32.0" class="dn">12</text><text x="173.0" y="105.0" class="dn">3</text><text x="27.0" y="105.0" class="dn">9</text></g>
-   <g filter="url(#dl-sh)">
-    <path id="dl-h" d="M97.2 104 L98.4 52 Q100 48 101.6 52 L102.8 104 Z" fill="url(#dl-hand)"/>
-    <path id="dl-m" d="M98.2 106 L99 24 Q100 20 101 24 L101.8 106 Z" fill="url(#dl-hand)"/>
-    <g id="dl-s"><line x1="100" y1="118" x2="100" y2="16" stroke="#ff4f8b" stroke-width="1.6" stroke-linecap="round"/><circle cx="100" cy="16" r="3" fill="#ff4f8b" filter="url(#dl-glow)"/></g>
-   </g>
-   <circle cx="100" cy="100" r="5.5" fill="#fff"/><circle cx="100" cy="100" r="2.6" fill="#ff4f8b"/>
-   <circle cx="100" cy="100" r="99" fill="none" stroke="url(#dl-bezel)" stroke-width="1.6"/>
-  </svg>
-  <div class="dl-dig"><div class="clock" id="clock" aria-live="off">--:--</div><div class="dl-sec" id="dl-secnum">00</div></div>
- </div><div class="lock-txt"><div class="dl-day" id="dl-day"></div><div class="date" id="date"></div></div></div></div>
+  <section class="page home2" id="v-home" data-page="home"><div class="pg">
+    <header class="h2-top">
+      <button class="gear" id="gear" type="button" aria-label="Paramètres"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7.3 7.3 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.6a7.3 7.3 0 0 0-1.7 1l-2.4-1a.5.5 0 0 0-.6.2L2.5 8.8a.5.5 0 0 0 .1.6l2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3c.1.2.4.3.6.2l2.4-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .2.3.4.5.4h3.8c.2 0 .5-.2.5-.4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.4 1c.2.1.5 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+      <div class="h2-time" id="h2-time"><div class="clock" id="clock" aria-live="off">--:--</div><div class="h2-sub"><span class="dl-day" id="dl-day"></span> <span id="date"></span></div><div class="greet" id="greet"></div></div>
+      <a class="h2-wx" id="h2-wx" href="#meteo" aria-label="Météo"></a>
     </header>
+    <div class="widgets home" data-sort="home">
+      <section class="plate h2-card" data-k="soir"><h2><svg class="ic"><use href="#i-repas"/></svg><span id="h-soirt">Ce soir</span><a href="#repas">Repas ›</a></h2><div id="h-soir" class="h2-soir"></div></section>
+      <section class="plate h2-card" data-k="agenda"><h2><svg class="ic"><use href="#i-agenda"/></svg>Agenda<a href="#agenda">Ouvrir ›</a></h2><ul class="wl" id="h-rdv"></ul></section>
+      <section class="plate h2-card" data-k="notes"><h2><svg class="ic"><use href="#i-notes"/></svg>Notes<a href="#notes">Ouvrir ›</a></h2><ul class="wl" id="h-notes"></ul></section>
+    </div>
     <nav class="launcher" data-sort="apps" aria-label="Applications">
       <a class="app-ic" href="#meteo" data-v="meteo"><svg><use href="#i-meteo"/></svg><span>Météo</span></a>
       <a class="app-ic" href="#recettes" data-v="recettes"><svg><use href="#i-recette"/></svg><span>Recettes</span></a>
@@ -110,12 +93,6 @@
       <a class="app-ic" href="#tv" data-v="tv"><svg><use href="#i-tv"/></svg><span>TV</span></a>
       <a class="app-ic" href="#photos" data-v="photos"><svg><use href="#i-photos"/></svg><span>Photos</span></a>
     </nav>
-    <div class="widgets home" data-sort="home">
-      <section class="plate wx wbig" id="wxcard" data-k="meteo"><canvas class="wxfx" id="wxfx" aria-hidden="true"></canvas><h2><svg class="ic"><use href="#i-meteo"/></svg>Météo<a href="#meteo">Détails ›</a></h2><div id="h-wx"></div></section>
-      <section class="plate wbig idees" data-k="idees" id="idees"><div class="id-stage" id="id-stage"></div><div class="id-dots" id="id-dots"></div></section>
-      <section class="plate" data-k="agenda"><h2><svg class="ic"><use href="#i-agenda"/></svg>Agenda<a href="#agenda">Ouvrir ›</a></h2><ul class="wl" id="h-rdv"></ul></section>
-      <section class="plate" data-k="notes"><h2><svg class="ic"><use href="#i-notes"/></svg>Notes<a href="#notes">Ouvrir ›</a></h2><ul class="wl" id="h-notes"></ul></section>
-    </div>
   </div></section>
   <section class="page" id="v-meteo" data-page="meteo"><div class="pg">
     <h1 class="v"><svg class="ic-l"><use href="#i-meteo"/></svg><span id="m-title">Météo</span></h1>
@@ -220,6 +197,31 @@
   </div></section>
 </div>
 <div class="parked" hidden>
+<div class="dial" id="dial"><svg viewBox="0 0 200 200">
+   <defs>
+    <radialGradient id="dl-face" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#2a2f63"/><stop offset=".65" stop-color="#121533"/><stop offset="1" stop-color="#0a0c22"/></radialGradient>
+    <linearGradient id="dl-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ecbff"/><stop offset=".5" stop-color="#8b7bff"/><stop offset="1" stop-color="#ff4f8b"/></linearGradient>
+    <linearGradient id="dl-bezel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient>
+    <linearGradient id="dl-hand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c9d3ff"/></linearGradient>
+    <filter id="dl-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="dl-sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#000" flood-opacity=".5"/></filter>
+   </defs>
+   <circle cx="100" cy="100" r="99" fill="url(#dl-face)"/>
+   <circle cx="100" cy="100" r="97" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="5"/>
+   <circle id="dl-sec" cx="100" cy="100" r="97" fill="none" stroke="url(#dl-ring)" stroke-width="5" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="609.5" stroke-dashoffset="609.5" filter="url(#dl-glow)"/>
+   <g class="ticks"><line x1="100.00" y1="14.00" x2="100.00" y2="6.00" class="tk tk5"/><line x1="109.30" y1="11.49" x2="109.83" y2="6.51" class="tk"/><line x1="118.50" y1="12.94" x2="119.54" y2="8.05" class="tk"/><line x1="127.50" y1="15.36" x2="129.05" y2="10.60" class="tk"/><line x1="136.20" y1="18.69" x2="138.23" y2="14.13" class="tk"/><line x1="143.00" y1="25.52" x2="147.00" y2="18.59" class="tk tk5"/><line x1="152.31" y1="28.00" x2="155.25" y2="23.95" class="tk"/><line x1="159.55" y1="33.86" x2="162.90" y2="30.14" class="tk"/><line x1="166.14" y1="40.45" x2="169.86" y2="37.10" class="tk"/><line x1="172.00" y1="47.69" x2="176.05" y2="44.75" class="tk"/><line x1="174.48" y1="57.00" x2="181.41" y2="53.00" class="tk tk5"/><line x1="181.31" y1="63.80" x2="185.87" y2="61.77" class="tk"/><line x1="184.64" y1="72.50" x2="189.40" y2="70.95" class="tk"/><line x1="187.06" y1="81.50" x2="191.95" y2="80.46" class="tk"/><line x1="188.51" y1="90.70" x2="193.49" y2="90.17" class="tk"/><line x1="186.00" y1="100.00" x2="194.00" y2="100.00" class="tk tk5"/><line x1="188.51" y1="109.30" x2="193.49" y2="109.83" class="tk"/><line x1="187.06" y1="118.50" x2="191.95" y2="119.54" class="tk"/><line x1="184.64" y1="127.50" x2="189.40" y2="129.05" class="tk"/><line x1="181.31" y1="136.20" x2="185.87" y2="138.23" class="tk"/><line x1="174.48" y1="143.00" x2="181.41" y2="147.00" class="tk tk5"/><line x1="172.00" y1="152.31" x2="176.05" y2="155.25" class="tk"/><line x1="166.14" y1="159.55" x2="169.86" y2="162.90" class="tk"/><line x1="159.55" y1="166.14" x2="162.90" y2="169.86" class="tk"/><line x1="152.31" y1="172.00" x2="155.25" y2="176.05" class="tk"/><line x1="143.00" y1="174.48" x2="147.00" y2="181.41" class="tk tk5"/><line x1="136.20" y1="181.31" x2="138.23" y2="185.87" class="tk"/><line x1="127.50" y1="184.64" x2="129.05" y2="189.40" class="tk"/><line x1="118.50" y1="187.06" x2="119.54" y2="191.95" class="tk"/><line x1="109.30" y1="188.51" x2="109.83" y2="193.49" class="tk"/><line x1="100.00" y1="186.00" x2="100.00" y2="194.00" class="tk tk5"/><line x1="90.70" y1="188.51" x2="90.17" y2="193.49" class="tk"/><line x1="81.50" y1="187.06" x2="80.46" y2="191.95" class="tk"/><line x1="72.50" y1="184.64" x2="70.95" y2="189.40" class="tk"/><line x1="63.80" y1="181.31" x2="61.77" y2="185.87" class="tk"/><line x1="57.00" y1="174.48" x2="53.00" y2="181.41" class="tk tk5"/><line x1="47.69" y1="172.00" x2="44.75" y2="176.05" class="tk"/><line x1="40.45" y1="166.14" x2="37.10" y2="169.86" class="tk"/><line x1="33.86" y1="159.55" x2="30.14" y2="162.90" class="tk"/><line x1="28.00" y1="152.31" x2="23.95" y2="155.25" class="tk"/><line x1="25.52" y1="143.00" x2="18.59" y2="147.00" class="tk tk5"/><line x1="18.69" y1="136.20" x2="14.13" y2="138.23" class="tk"/><line x1="15.36" y1="127.50" x2="10.60" y2="129.05" class="tk"/><line x1="12.94" y1="118.50" x2="8.05" y2="119.54" class="tk"/><line x1="11.49" y1="109.30" x2="6.51" y2="109.83" class="tk"/><line x1="14.00" y1="100.00" x2="6.00" y2="100.00" class="tk tk5"/><line x1="11.49" y1="90.70" x2="6.51" y2="90.17" class="tk"/><line x1="12.94" y1="81.50" x2="8.05" y2="80.46" class="tk"/><line x1="15.36" y1="72.50" x2="10.60" y2="70.95" class="tk"/><line x1="18.69" y1="63.80" x2="14.13" y2="61.77" class="tk"/><line x1="25.52" y1="57.00" x2="18.59" y2="53.00" class="tk tk5"/><line x1="28.00" y1="47.69" x2="23.95" y2="44.75" class="tk"/><line x1="33.86" y1="40.45" x2="30.14" y2="37.10" class="tk"/><line x1="40.45" y1="33.86" x2="37.10" y2="30.14" class="tk"/><line x1="47.69" y1="28.00" x2="44.75" y2="23.95" class="tk"/><line x1="57.00" y1="25.52" x2="53.00" y2="18.59" class="tk tk5"/><line x1="63.80" y1="18.69" x2="61.77" y2="14.13" class="tk"/><line x1="72.50" y1="15.36" x2="70.95" y2="10.60" class="tk"/><line x1="81.50" y1="12.94" x2="80.46" y2="8.05" class="tk"/><line x1="90.70" y1="11.49" x2="90.17" y2="6.51" class="tk"/></g>
+   <g class="nums"><text x="100.0" y="32.0" class="dn">12</text><text x="173.0" y="105.0" class="dn">3</text><text x="27.0" y="105.0" class="dn">9</text></g>
+   <g filter="url(#dl-sh)">
+    <path id="dl-h" d="M97.2 104 L98.4 52 Q100 48 101.6 52 L102.8 104 Z" fill="url(#dl-hand)"/>
+    <path id="dl-m" d="M98.2 106 L99 24 Q100 20 101 24 L101.8 106 Z" fill="url(#dl-hand)"/>
+    <g id="dl-s"><line x1="100" y1="118" x2="100" y2="16" stroke="#ff4f8b" stroke-width="1.6" stroke-linecap="round"/><circle cx="100" cy="16" r="3" fill="#ff4f8b" filter="url(#dl-glow)"/></g>
+   </g>
+   <circle cx="100" cy="100" r="5.5" fill="#fff"/><circle cx="100" cy="100" r="2.6" fill="#ff4f8b"/>
+   <circle cx="100" cy="100" r="99" fill="none" stroke="url(#dl-bezel)" stroke-width="1.6"/>
+  </svg><div class="dl-dig"><div id="clock-old"></div><div class="dl-sec" id="dl-secnum">00</div></div></div>
+<section class="plate wx wbig" id="wxcard" data-k="meteo"><canvas class="wxfx" id="wxfx" aria-hidden="true"></canvas><h2><svg class="ic"><use href="#i-meteo"/></svg>Météo<a href="#meteo">Détails ›</a></h2><div id="h-wx"></div></section>
+<section class="plate wbig idees" data-k="idees" id="idees"><div class="id-stage" id="id-stage"></div><div class="id-dots" id="id-dots"></div></section>
+
   <section class="parked-page" id="v-annonces" data-page="annonces"><div class="pg">
     <h1 class="v"><svg class="ic-l"><use href="#i-ann"/></svg>Tâches et nouvelles</h1>
     <section class="plate compose" id="a-compose">
@@ -349,13 +351,13 @@ function nm(e){if(!e||!e.tagName)return'?';var s=e.tagName.toLowerCase();if(e.id
 (function loop(t){lag=Math.max(lag*0.95,t-last);last=t;requestAnimationFrame(loop)})(performance.now());
 function draw(){if(!P){P=document.createElement('div');P.setAttribute('style','position:fixed;left:6px;right:6px;bottom:6px;z-index:999999;background:rgba(0,0,0,.88);color:#7CFC9A;font:11px/1.35 monospace;padding:8px 10px;border-radius:10px;pointer-events:none;max-height:48vh;overflow:hidden;white-space:pre-wrap');document.body.appendChild(P)}
  var st={};try{st=window.__st?window.__st():{app:'PAS DÉMARRÉE'}}catch(e){st={err:String(e)}}
- P.textContent='DIAG v56'+' · '+innerWidth+'x'+innerHeight+' · '+(navigator.userAgent.match(/Chrome\/[\d]+|Android [\d.]+|Version\/[\d.]+/g)||[]).join(' ')+'\nappli démarrée: '+(window.__ok?'oui':'NON')+' · gel max: '+Math.round(lag)+' ms\nétat: '+JSON.stringify(st)+'\nerreurs: '+((window.__E||[]).slice(-3).join(' | ')||'aucune')+'\n— derniers touchers —\n'+hist.map(function(x){return x.s+'\n   → '+x.ev.join(', ')}).join('\n')}
+ P.textContent='DIAG v57'+' · '+innerWidth+'x'+innerHeight+' · '+(navigator.userAgent.match(/Chrome\/[\d]+|Android [\d.]+|Version\/[\d.]+/g)||[]).join(' ')+'\nappli démarrée: '+(window.__ok?'oui':'NON')+' · gel max: '+Math.round(lag)+' ms\nétat: '+JSON.stringify(st)+'\nerreurs: '+((window.__E||[]).slice(-3).join(' | ')||'aucune')+'\n— derniers touchers —\n'+hist.map(function(x){return x.s+'\n   → '+x.ev.join(', ')}).join('\n')}
 setInterval(draw,500);
 function rec(n,e){if(n==='touchstart'){var t=e.touches[0];cur={s:nm(e.target)+' | dessous: '+(document.elementsFromPoint?document.elementsFromPoint(t.clientX,t.clientY):[]).slice(0,3).map(nm).join(' > '),ev:[]};hist.push(cur);if(hist.length>4)hist.shift()}
  if(cur)cur.ev.push(n+(e.defaultPrevented?'(annulé)':'')+(n==='click'?':'+nm(e.target):''));draw()}
 ['touchstart','touchend','pointerdown','pointerup','pointercancel','click'].forEach(function(n){document.addEventListener(n,function(e){setTimeout(function(){rec(n,e)},0)},{capture:true,passive:true})});
 })();
 </script>
-<script type="module" src="app.js?v=56"></script>
+<script type="module" src="app.js?v=57"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 import {initializeApp} from './lib/firebase-app.js';
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from './lib/firebase-firestore.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from './lib/firebase-auth.js';
-import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=56';
+import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=57';
 
 /* état partagé déclaré en premier : évite les erreurs « before initialization » au démarrage */
 var curPage='',firstGo=true,wxKind='',wxP=[],wxRaf=0,wxVis=true,flash=0;
@@ -68,7 +68,7 @@ function tick(){const d=new Date(),t=d.toLocaleTimeString('fr-FR',{hour:'2-digit
   if(window.Motion){try{Motion.animate(sp,{y:['-100%','0%'],opacity:[0,1],filter:['blur(6px)','blur(0px)']},{type:'spring',stiffness:260,damping:22})}catch(e){}}}})}
  clk=t;greet(d)}
 function greet(d){const h=d.getHours(),g=h<5?'Bonne nuit':h<12?'Bonjour':h<18?'Bon après-midi':h<23?'Bonsoir':'Bonne nuit';
- const w=D.wx?.jours?.[0];$('#greet').innerHTML=esc(g)+(w&&D.wx.actuelle!=null?` · <b>${esc(D.wx.actuelle)}°</b> ${esc((D.wx.condNow||w.cond||'').toLowerCase())} à ${esc(D.wx.ville)}`:'');
+ $('#greet').textContent=g;
  setSky(h)}
 const SKY={aube:['#ff7a59','#ffb86b','#c04dff','#4f7bff','#3a1440'],jour:['#3b82f6','#0ea5e9','#8b5cf6','#14e0c8','#0f2a5c'],soir:['#7c3aed','#f97316','#ec4899','#6366f1','#2a0f3d'],nuit:['#4c1d95','#1e3a8a','#831843','#0e7490','#14082e']};
 let skyCur='';function setSky(h){const k=h>=5&&h<8?'aube':h>=8&&h<17?'jour':h>=17&&h<21?'soir':'nuit';if(k===skyCur)return;skyCur=k;const v=SKY[k],r=document.documentElement.style;
@@ -115,7 +115,7 @@ function renderWx(){
  if(!w||!w.jours?.length){H.innerHTML='<div class="empty">Météo indisponible pour le moment.</div>';$('#m-day').innerHTML=H.innerHTML;$('#m-week').innerHTML='';return}
  const J=w.jours,t=J[0];
  const days=J.map((d,i)=>`<button type="button" class="day${i===S.day?' sel':''}" data-day="${i}"><small>${i?esc(jour(d.date)):'Auj.'}</small>${ico(d.cond)}<b>${esc(d.max)}°</b><small>${esc(d.min)}°</small></button>`).join('');
- const nt=isNight(t);renderWxHome();
+ const nt=isNight(t);renderWxHome();renderWxMini();
  if(typeof fxTemp==='function')fxTemp();greet(new Date());if(typeof wxFxSet==='function')wxFxSet($('#wxcard').dataset.sky);
  const d=J[S.day]||t;
  $('#m-title').textContent='Météo à '+w.ville;
@@ -143,6 +143,8 @@ function scene(c,night){c=(c||'').toLowerCase();
  else if(/éclairc|partiel/.test(c))s=(night?moonG(44,32):sunG(42,34,16))+cloud(26,22,1,'w-cloud','sc-cloud');
  else s=cloud(34,-2,.85,'w-cloud2','sc-cloud2')+cloud(10,12,1.15,'w-cloud','sc-cloud');
  return `<svg class="scene" viewBox="0 0 120 100" aria-hidden="true">${s}</svg>`}
+function renderWxMini(){const E=$('#h2-wx'),w=D.wx;if(!E||!w?.jours?.length)return;const d=w.jours[0],nt=isNight(d),cond=w.condNow||d.cond;
+ E.innerHTML=`${ico(cond,nt)}<div class="h2-wt"><b>${esc(w.actuelle)}°</b><span>${esc(cond)}</span><small>↑ ${esc(d.max)}°  ↓ ${esc(d.min)}° · pluie ${esc(d.pluie)} %</small></div>`}
 function renderWxHome(){const w=D.wx,H=$('#h-wx');if(!w?.jours?.length)return;const J=w.jours,i=Math.min(S.hday,J.length-1),d=J[i],today=i===0,nt=today&&isNight(J[0]);
  const cond=today?(w.condNow||d.cond):d.cond,sk=sky(cond,nt);$('#wxcard').dataset.sky=sk;
  const label=today?'Aujourd\'hui':i===1?'Demain':jourL(d.date);
@@ -483,7 +485,15 @@ $('#rp-shop').addEventListener('click',()=>{const days=weekDays(rpWk),td=TODAY()
  csSave();renderCS();toastTop(nr?`🛒 ${ni} ingrédients de ${nr} recette${nr>1?'s':''} ajoutés aux courses`:'Rien à ajouter (jours passés)',true)});
 /* menu du jour sur l'accueil (dans le carrousel d'idées) */
 function todayMeal(){const h=new Date().getHours(),td=TODAY(),m=rpGet(td,'midi'),s=rpGet(td,'soir');if(h<14&&m)return ['Ce midi',m];if(s)return ['Ce soir',s];if(h<14&&!m&&!s)return null;return null}
-function renderRPHome(){const I=$('#idees');if(!I)return;let p=$('#id-today');if(!p){p=document.createElement('a');p.id='id-today';p.className='id-today';p.href='#repas';I.appendChild(p)}
+function renderSoir(){const E=$('#h-soir');if(!E)return;const h=new Date().getHours(),td=TODAY(),m=rpGet(td,'midi'),so=rpGet(td,'soir');
+ const [lab,v]=h<14&&m?['Ce midi',m]:so?['Ce soir',so]:[h<14?'Aujourd\'hui':'Ce soir',null];$('#h-soirt').textContent=lab;
+ if(v){const r=rcOf(v);E.innerHTML=`<button type="button" class="h2-meal" ${r?`data-soirr="${esc(r.id)}"`:'data-soirp="1"'}>${thumb(r)}<span><b>${esc(mealLabel(v))}</b>${r?`<small>⏱ ${esc(r.duree||'')} · ${esc(r.niveau||'')}</small>`:''}</span></button>`;return}
+ const L=idees().filter(r=>!['cake','crepe'].includes(r.art));if(!L.length){E.innerHTML='<p class="empty">Rien de prévu.</p>';return}
+ const r=L[Math.floor(Date.now()/1800000)%L.length];
+ E.innerHTML=`<p class="h2-none">Rien de prévu. Une idée ?</p><button type="button" class="h2-meal idea" data-soirr="${esc(r.id)}">${thumb(r)}<span><b>${esc(r.titre)}</b><small>⏱ ${esc(r.duree||'')} · Facile</small></span></button><button type="button" class="ghost h2-plan" data-soirp="1">📅 Planifier la semaine</button>`}
+$('#h-soir').addEventListener('click',e=>{const r=e.target.closest('[data-soirr]');if(r){nav('recette-'+r.dataset.soirr);return}if(e.target.closest('[data-soirp]'))nav('repas')});
+setInterval(renderSoir,300000);
+function renderRPHome(){renderSoir();const I=$('#idees');if(!I)return;let p=$('#id-today');if(!p){p=document.createElement('a');p.id='id-today';p.className='id-today';p.href='#repas';I.appendChild(p)}
  const t=todayMeal();p.innerHTML=t?`<span>${t[0]}</span><b>${esc(mealLabel(t[1]))}</b>`:'<span>Menu</span><b>Planifier la semaine ›</b>';p.classList.toggle('set',!!t)}
 setInterval(()=>{renderRPHome();if(curPage==='repas')renderRP()},600000);
 /* depuis une recette : « au menu » du prochain soir libre */
@@ -497,10 +507,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tomenu]');
 var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var MO=null;
 function fxBadge(t,ok){const b=$('#fxinfo');if(b){b.textContent=t;b.classList.toggle('ok',!!ok)}}
-fxBadge(RM?'Version 56 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 56 · chargement des animations…');
+fxBadge(RM?'Version 57 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 57 · chargement des animations…');
 if(!RM){const sc=document.createElement('script');sc.src='lib/motion.js';sc.async=true;
- sc.onerror=()=>fxBadge('Version 56 · animations non chargées (connexion ?)');
- sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 56 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 56 · animations non chargées')};document.head.appendChild(sc)}
+ sc.onerror=()=>fxBadge('Version 57 · animations non chargées (connexion ?)');
+ sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 57 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 57 · animations non chargées')};document.head.appendChild(sc)}
 const SPR={type:'spring',stiffness:420,damping:28};
 function fx(el,kf,o){if(!MO||!el)return null;try{return MO.animate(el,kf,{type:'spring',stiffness:420,damping:28,...o})}catch(e){return null}}
 function fxView(v){if(!MO||!v)return;
@@ -892,7 +902,7 @@ $('#kb-board').addEventListener('click',e=>{if(Date.now()-(kDrag?.end||0)<300)re
 {const SE=$('#secret');let taps=[];
  function openSecret(){if(!SE.hidden)return;SE.hidden=false;ovPush('secret');renderKB();SE.scrollTop=0;if(navigator.vibrate)navigator.vibrate([15,40,15]);fx(SE,{opacity:[0,1],scale:[1.06,1]},{stiffness:220,damping:24})}
  function closeSecret(){if(!SE.hidden)ovClose('secret')}
- $('#dial').addEventListener('pointerup',()=>{const n=Date.now();taps=taps.filter(t=>n-t<1500);taps.push(n);if(taps.length>=2){taps=[];openSecret()}});
+ ($('#h2-time')||$('#dial')).addEventListener('pointerup',()=>{const n=Date.now();taps=taps.filter(t=>n-t<1500);taps.push(n);if(taps.length>=2){taps=[];openSecret()}});
  $('#secret-x').addEventListener('click',closeSecret);
  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#kb-modal').hidden){kClose();return}if(!SE.hidden)closeSecret()});
  {let y0=null;SE.addEventListener('touchstart',e=>{y0=SE.scrollTop<=2?e.touches[0].clientY:null},{passive:true});
@@ -917,7 +927,7 @@ $('#kb-board').addEventListener('click',e=>{if(Date.now()-(kDrag?.end||0)<300)re
  PG.addEventListener('touchcancel',reset,{passive:true})}
 
 /* ---------- paramètres cachés (appui long sur l'heure) ---------- */
-let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'56'+' · '+location.host;status(S.canW?'':'');
+let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'57'+' · '+location.host;status(S.canW?'':'');
  fx($('.set-card'),{opacity:[0,1],scale:[.92,1],y:[20,0]},{stiffness:340,damping:24})}
 function closeSettings(then){if(!$('#settings').hidden)ovClose('settings',then);else then&&then()}
 $('#set-x').addEventListener('click',()=>closeSettings());
@@ -949,7 +959,7 @@ $('#fs').addEventListener('click',async()=>{try{document.fullscreenElement?await
 lockUI();rerender();renderWx();
 
 /* ---------- mise à jour automatique : recharge la page quand une nouvelle version est en ligne ---------- */
-{const APPV='56';
+{const APPV='57';
  async function chk(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j.v&&j.v!==APPV&&!editing&&$('#vo').hidden&&!document.querySelector('textarea:focus,input:focus')){location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash)}}catch(e){}}
  setInterval(chk,3*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setTimeout(chk,4000)}
@@ -1062,4 +1072,4 @@ $('#tv-screen').addEventListener('click',e=>{if(e.target.id==='tv-stop'){tvCur=n
 function tvLeave(){if(tvCur&&tvCur.yt){const f=$('#tv-screen iframe');if(f)f.remove();tvCur=null;$('#tv-screen').innerHTML='<div class="tv-idle"><span>📺</span><b>Choisis une chaîne</b><small>Comme sur la télécommande : touche un numéro.</small></div>';document.querySelectorAll('.tv-ch.on').forEach(b=>b.classList.remove('on'))}}
 
 window.__st=()=>({page:curPage,org:editing,okd:OKD,micOn:wOn,vo:!$('#vo').hidden,recette:!!SHEET,param:!$('#settings').hidden});
-window.__V='56';window.__ok=true;
+window.__V='57';window.__ok=true;
