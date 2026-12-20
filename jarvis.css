@@ -401,3 +401,22 @@
 .wxd-j>div.auj{background:rgba(94,240,255,.14)!important;box-shadow:inset 0 0 0 1px rgba(94,240,255,.45)}
 .wxd-back{margin-left:auto;min-height:34px;padding:0 14px;border-radius:999px;background:rgba(94,240,255,.15);color:#bff6ff;font-size:14px;font-weight:600}
 .wxd-back[hidden]{display:none}
+
+/* ---------- en-tête : état de l'appareil ---------- */
+.sys{align-self:center;justify-self:center;display:flex;flex-direction:column;gap:6px;padding:10px 14px;border-radius:20px;background:rgba(8,14,36,.55);border:1px solid rgba(94,240,255,.22);box-shadow:inset 0 0 20px rgba(94,240,255,.05)}
+.sy-row{display:flex;gap:12px}
+.sy-g{position:relative;width:62px;display:flex;flex-direction:column;align-items:center}
+.sy-g svg{width:56px;height:56px}
+.sy-bg{fill:none;stroke:rgba(255,255,255,.08);stroke-width:4}
+.sy-v{fill:none;stroke:#5ef0ff;stroke-width:4;stroke-linecap:round;transition:stroke-dasharray .8s ease,stroke .5s;filter:drop-shadow(0 0 4px currentColor)}
+.sy-g b{position:absolute;top:18px;left:0;right:0;text-align:center;font:600 11.5px var(--mono);color:#fff;white-space:nowrap}
+.sy-g small{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-top:2px}
+.sy-line{display:flex;align-items:center;gap:8px}
+#sy-spark{flex:1;height:22px;min-width:60px}
+#sy-txt{font:10.5px var(--mono);color:var(--mut);white-space:nowrap}
+@media (max-width:1180px){.sys .sy-line{display:none}}
+@media (max-width:1050px){.sys{display:none}}
+@media (min-width:1051px){#v-home .h2-top{grid-template-columns:auto auto minmax(0,1fr) auto}#v-home .h2-top .sys{grid-column:3}#v-home .h2-top .jv-mini{grid-column:4}#v-home .h2-top .h2-chip{grid-column:2/-1;grid-row:2;justify-self:start}}
+@media (min-width:1051px){#v-home .h2-top{grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:14px}}
+@media (max-width:1500px){.jv-mini .core-txt{display:none}.jv-mini{max-width:460px}}
+.sys{flex:none}

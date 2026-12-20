@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=73';
+import {PLACE} from './config.js?v=74';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -508,6 +508,28 @@ $('#pv-play')?.addEventListener('click',()=>{if(pvPlay){stopPv();return}pvH=5;$(
  /* l'icône Mail de l'accueil ouvre directement la boîte quand l'opérateur est choisi */
  document.addEventListener('click',e=>{const a=e.target.closest('.app-ic[data-v="mail"]');if(!a||!cur()||document.body.classList.contains('editing'))return;e.preventDefault();e.stopImmediatePropagation();go()},true);
  if($('#ml-grid'))render()}
+
+/* =====================================================================
+   SYSTÈME : charge, mémoire, batterie, réseau de l'appareil (ce que le navigateur laisse voir)
+   ===================================================================== */
+{const box=$('#sys');if(box){const ring=(id,lab)=>`<div class="sy-g" id="sy-${id}"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="sy-bg"/><circle cx="22" cy="22" r="18" class="sy-v" transform="rotate(-90 22 22)" stroke-dasharray="0 113"/></svg><b>--</b><small>${lab}</small></div>`;
+ box.innerHTML=`<div class="sy-row">${ring('cpu','CPU')}${ring('ram','RAM')}${ring('bat','Batterie')}${ring('net','Réseau')}</div><div class="sy-line"><canvas id="sy-spark"></canvas><span id="sy-txt"></span></div>`;
+ const C=2*Math.PI*18,set=(id,p,txt,col)=>{const g=$('#sy-'+id);if(!g)return;const v=g.querySelector('.sy-v');v.setAttribute('stroke-dasharray',`${(C*clamp(p,0,100)/100).toFixed(1)} 113`);v.style.stroke=col||(p>80?'#ff3b5c':p>55?'#ffb020':'#5ef0ff');g.querySelector('b').textContent=txt};
+ /* CPU : on mesure le retard de la boucle d'animation (plus l'appareil est chargé, plus les images sont en retard) */
+ let fr=0,last=performance.now(),busy=0,lags=[],hist=[],cpu=0,fps=60;
+ (function loop(t){requestAnimationFrame(loop);fr++;const dt=t-last;last=t;if(dt<250)lags.push(Math.max(0,dt-16.7))})(performance.now());
+ const BAT={p:null,c:false};navigator.getBattery?.().then(b=>{const u=()=>{BAT.p=b.level*100;BAT.c=b.charging};u();b.addEventListener('levelchange',u);b.addEventListener('chargingchange',u)}).catch(()=>{});
+ const cores=navigator.hardwareConcurrency||'?',dm=navigator.deviceMemory;
+ function tick(){if(document.hidden)return;const L=lags.splice(0);fps=Math.min(60,fr);fr=0;const avg=L.length?L.reduce((a,b)=>a+b,0)/L.length:0;
+  const tgt=clamp(6+avg*4.5+(60-fps)*1.1+Math.random()*4,2,100);cpu+=(tgt-cpu)*.5;hist.push(cpu);if(hist.length>40)hist.shift();
+  set('cpu',cpu,Math.round(cpu)+'%');
+  const pm=performance.memory;if(pm){const used=pm.usedJSHeapSize/1048576,lim=pm.jsHeapSizeLimit/1048576;set('ram',used/Math.min(lim,(dm||4)*1024)*100*6,Math.round(used)+' Mo')}
+  else set('ram',dm?40:0,dm?dm+' Go':'—');
+  if(BAT.p!=null)set('bat',BAT.p,Math.round(BAT.p)+'%'+(BAT.c?'⚡':''),BAT.p<20?'#ff3b5c':'#30d158');else set('bat',0,'—');
+  const cn=navigator.connection;const dl=cn?.downlink;set('net',navigator.onLine?(dl?Math.min(100,dl*4):80):0,!navigator.onLine?'Hors':dl?(dl>=10?Math.round(dl):dl.toFixed(1))+' Mb':'OK','#bf9bff');
+  $('#sy-txt').textContent=`${cores} cœurs${dm?' · '+dm+' Go':''} · ${fps} img/s${cn?.effectiveType?' · '+cn.effectiveType.toUpperCase():''}`;
+  const cv=$('#sy-spark'),W=cv.clientWidth,Hh=cv.clientHeight;if(W){const d=Math.min(2,devicePixelRatio||1);cv.width=W*d;cv.height=Hh*d;const x=cv.getContext('2d');x.scale(d,d);x.beginPath();hist.forEach((v,i)=>{const px=i/39*W,py=Hh-2-v/100*(Hh-4);i?x.lineTo(px,py):x.moveTo(px,py)});x.strokeStyle='#5ef0ff';x.lineWidth=1.6;x.shadowColor='#5ef0ff';x.shadowBlur=6;x.stroke();x.lineTo(W,Hh);x.lineTo(0,Hh);x.closePath();x.fillStyle='rgba(94,240,255,.12)';x.shadowBlur=0;x.fill()}}
+ setInterval(tick,1000)}}
 /* =====================================================================
    démarrage + rafraîchissements
    ===================================================================== */
