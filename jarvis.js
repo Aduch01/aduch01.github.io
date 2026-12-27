@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=91';
+import {PLACE} from './config.js?v=92';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
