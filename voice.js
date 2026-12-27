@@ -1,10 +1,13 @@
-/* Le Tableau v90 — la voix de Jarvis : bouton micro, et mains libres « Jarvis, … » (ou « Ok Duch, … »).
+/* Le Tableau v91 — la voix de Jarvis : bouton micro, et mains libres « Jarvis, … » (ou « Ok Duch, … »).
    L'écoute est faite par le navigateur (Chrome, Edge, Safari) ou, sinon, par l'appli elle-même (ecoute.js, pour Firefox). */
-import {Ecoute} from './ecoute.js?v=90';
+import {Ecoute} from './ecoute.js?v=91';
 const $=s=>document.querySelector(s);
-const NATIF=window.SpeechRecognition||window.webkitSpeechRecognition,LOCAL=!NATIF;
-const SR=NATIF||(window.WebAssembly&&navigator.mediaDevices?Ecoute:null);
+const NATIF=window.SpeechRecognition||window.webkitSpeechRecognition,MAISON=window.WebAssembly&&navigator.mediaDevices?Ecoute:null;
 const FF=/Firefox/i.test(navigator.userAgent);
+/* Firefox peut annoncer une reconnaissance vocale qui refuse ensuite de marcher : on ne s'y fie jamais. Ailleurs, si celle du navigateur refuse, on passe à celle de l'appli. */
+let LOCAL=!!MAISON&&(FF||!NATIF),SR=LOCAL?MAISON:NATIF||null;
+const REFUS=/^(service-not-allowed|language-not-supported)$/;
+function maison(err){if(LOCAL||!MAISON||!REFUS.test(err))return false;LOCAL=true;SR=MAISON;return true}
 const UI=()=>window.jarvisUI,AND=/Android/i.test(navigator.userAgent);
 const get=()=>{try{return localStorage.getItem('jv-wake')==='1'}catch(e){return false}},put=v=>{try{localStorage.setItem('jv-wake',v?'1':'0')}catch(e){}};
 let setup=false,rec=null,on=false,byVoice=false,ducked=false,wake=get(),w=null,wOn=false,fails=0,wAt=0,spokeAt=0,blocked=false,wT=0;
@@ -23,7 +26,7 @@ function listen(){if(!UI())return;UI().open(true);
  if(LOCAL&&rec&&!rec._dead)return; /* déjà en préparation */
  try{speechSynthesis.cancel()}catch(e){}wakeOff();
  const r=rec=new SR();r.lang='fr-FR';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;let txt='',done=false,err='';const Q=$('#jx-q');
- const end=()=>{if(done)return;done=true;clearTimeout(guard);on=false;duck(false);if(Q){Q.value='';Q.placeholder=Q.dataset.ph||Q.placeholder}ui();const t=clean(txt);
+ const end=()=>{if(done)return;done=true;clearTimeout(guard);on=false;duck(false);if(Q){Q.value='';Q.placeholder=Q.dataset.ph||Q.placeholder}ui();if(maison(err)){rec=null;listen();return}const t=clean(txt);
   if(t){byVoice=true;UI().ask(t)}else if(ERR[err])UI().say(ERR[err]);else{byVoice=false;stat("Je n'ai rien entendu");setTimeout(()=>{if(!on)stat('')},3000)}
   later(1200)};
  r.onstart=()=>{arm();on=true;duck(true);if(Q){Q.dataset.ph=Q.dataset.ph||Q.placeholder;Q.placeholder="Je t'écoute…";Q.value=''}ui();navigator.vibrate?.(20)};
@@ -42,7 +45,7 @@ function wakeOn(){if(!SR||!wake||wOn||on||document.hidden||blocked)return;if(spe
  x.onresult=e=>{if(speaking()||Date.now()-spokeAt<700)return;
   for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(!r.isFinal)continue;let hit=null;for(let a=0;a<r.length&&!hit;a++){const t=r[a].transcript,m=t.match(NAME);if(m)hit=t.slice(m.index+m[0].length).replace(/^[\s,.!?]+/,'').trim();if(m&&!hit)hit=' '}
    if(!hit)continue;wakeOff();navigator.vibrate?.(20);UI().open(true);if(hit.trim().length>1){byVoice=true;UI().ask(hit);later(1500)}else listen();return}};
- x.onerror=e=>{if(LOCAL&&e.error==='network'){UI()?.open(true);UI()?.say(ERR.network)}
+ x.onerror=e=>{if(maison(e.error))return;if(LOCAL&&e.error==='network'){UI()?.open(true);UI()?.say(ERR.network)}
   if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){blocked=true;if(wAt)return;setWake(false);UI()?.open(true);UI()?.say(ERR[e.error])}};
  x.onend=()=>{if(w!==x)return;w=null;wOn=false;fails=Date.now()-wAt<1500?fails+1:0;later(Math.min(20000,300*2**Math.min(fails,6)))};
  try{x.start()}catch(e){w=null;later(3000)}}
