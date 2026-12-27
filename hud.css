@@ -126,12 +126,15 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
  #v-home .launcher{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 
 /* console Jarvis, même langage */
-.jx{background:rgba(1,6,12,.84);-webkit-backdrop-filter:none;backdrop-filter:none}
-.jx-card{border-radius:4px;background:#04121e;border-color:var(--h1);box-shadow:none}
-.jx-t b{font:600 24px var(--hf);letter-spacing:.28em;color:#e6fbff}.jx-t small{font:500 16px var(--hf);color:var(--h2)}
-.jx-l{border-radius:3px;font:500 19px/1.35 var(--hf)}.jx-l.me{background:rgba(111,233,255,.2)}.jx-l.jv{background:none;border-left:2px solid var(--h1);padding:4px 14px}.jx-l.bad{border-color:var(--amb)}
-.jx-l small{font:500 15px var(--hf);color:var(--h2)}
-.jx-chips button,.jx-f input,.jx-f button,.jx-b{border-radius:3px}.jx-chips button{font:600 16px var(--hf)}.jx-f input{font:500 20px var(--hf);background:#071c2b;border-color:var(--h1)}
+#jvx{font-family:var(--hf);background:radial-gradient(80% 70% at 20% 35%,rgba(16,120,165,.35),transparent 65%),#02070d}
+.jx-id b{font:600 26px/1 var(--hf);color:#e6fbff;text-shadow:none}.jx-id small,.jx-alerts h3{font:500 16px var(--hf);letter-spacing:0;text-transform:none;color:var(--h2)}
+.jx-b,.jx-alerts,.jx-chip,.jx-in,.jx-send,.jx-act,.jx-al,.jx-al button,.jx-tm,#jvx .jx-l,#jvx .jx-txt{border-radius:3px!important}
+.jx-b,.jx-chip,.jx-act{font:600 17px var(--hf)!important}.jx-al p,#jvx .jx-l{font:500 18px/1.35 var(--hf)}
+#jvx input{font:500 20px var(--hf)}#jvx input::placeholder{color:#a9c4d0}
+.jx-demo{display:block;margin-top:2px;font-size:15px;color:var(--h2)}
+#jv-core{cursor:auto}
+#jv-core[data-al]:not([data-al=""])::after{top:auto;bottom:92px;right:0;border-radius:3px;background:var(--amb);font:700 16px var(--hf)}
+#jv-core[data-tm]:not([data-tm=""])::before{display:block!important;bottom:92px;left:0;right:auto;border-radius:3px;font:600 17px var(--hf)}
 
 #v-home .widgets>.plate{border-color:var(--ln)!important;background-image:none!important}
 #v-home .jv-core.plate{border:0!important}
@@ -159,3 +162,4 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 }
 @container (max-width:310px){.hr-f b{font-size:28px!important}.hr-f small{font-size:13px!important}.hr-top{gap:10px!important}.bo-tabs button{padding:0 7px!important}}
 #v-home .hr-f{flex:none;white-space:nowrap}
+@media (max-width:560px){#jvx .jx-id b{letter-spacing:.08em;font-size:23px}#jvx .jx-b{white-space:nowrap}}

@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=86';
+import {PLACE} from './config.js?v=87';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -562,6 +562,7 @@ let BOIS=null; // accès pour Jarvis
  const firstLot=()=>W.lots.length?W.lots.map(l=>l.date).sort()[0]:T0();
  const sumRange=(a,b)=>{let s=0;for(let d=a;d<=b;d=addD(d,1))s+=conso(d);return s};
  const stockNow=()=>{const T=T0(),inn=W.lots.filter(l=>l.date<=T).reduce((a,l)=>a+ +l.st,0);return Math.max(0,inn-sumRange(firstLot(),T))};
+ window.JV_BOIS={stock:()=>stockNow(),a7:()=>sumRange(addD(T0(),-6),T0())/7,today:()=>conso(T0())};
  const seasonStart=()=>{const d=new Date();const y=d.getMonth()>=8?d.getFullYear():d.getFullYear()-1;return y+'-10-01'};
  const prixMoy=()=>{const L=W.lots.filter(l=>+l.prix>0);const st=L.reduce((a,l)=>a+ +l.st,0);return st?L.reduce((a,l)=>a+ +l.prix,0)/st:0};
  async function load(){try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${PLACE.lat}&longitude=${PLACE.lon}&daily=temperature_2m_mean&past_days=92&forecast_days=7&timezone=Europe%2FParis`);const j=await r.json();
@@ -679,7 +680,7 @@ let BOIS=null; // accès pour Jarvis
   /* scènes */
   const sc=/^je (pars|m'en vais)|\bmode depart\b/.test(t)?'depart':/^je (rentre|suis rentre)|\bmode retour\b/.test(t)?'retour':/\bbonne nuit\b|je vais (me coucher|dormir|au lit)|\bmode nuit\b/.test(t)?'nuit':/\b(mode |scene )?(cinema|film)\b/.test(t)&&!/\btele\b/.test(t)?'cine':/\b(mode|scene) atelier\b/.test(t)?'atelier':null;
   if(sc){const s=SCENES.find(x=>x[0]===sc);s[3]();saveH();logIt('Scène « '+s[1]+' » lancée');renderHome();
-   return demo({depart:"Tout est éteint, les volets se ferment et l'alarme est activée. Bonne route.",retour:"Bon retour. Alarme coupée, salon allumé et chauffage à 20,5 degrés.",nuit:"Bonne nuit. Tout est éteint, volets fermés, alarme activée.",cine:'Mode cinéma : volet du salon fermé, lumière tamisée.',atelier:"L'atelier est allumé et le compresseur est en marche."}[sc])}
+   return demo({depart:"Tout est éteint, les volets se ferment et l'alarme est activée. Bonne route.",retour:"Bon retour. Alarme coupée, salon allumé et chauffage à 20,5 degrés.",nuit:"Bonne nuit. Tout est éteint sauf le chevet, volets fermés, alarme activée.",cine:'Mode cinéma : volet du salon fermé, lumière tamisée.',atelier:"L'atelier est allumé et le compresseur est en marche."}[sc])}
   /* tout éteindre */
   if(off&&/\btout(es)?\b/.test(t)&&!roomsIn(t).length&&!/\b(lumieres?|lampes?|volets?)\b/.test(t)){for(const d of allDev()){const [,x]=findDev(d.id);if(['light','plug','heat'].includes(x.k))x.on=false}saveH();logIt('Tout éteint');renderHome();if(TB().radio?.on())TB().radio.power(false);return demo("C'est fait : lumières, prises et radio éteintes.")}
   /* radio et son ; télé */
@@ -772,44 +773,8 @@ let BOIS=null; // accès pour Jarvis
   const R=split(raw).slice(0,6).map(p=>{try{return one(p)}catch(e){console.error(e);return {t:"Cet ordre n'a pas marché, rien d'autre n'a changé.",bad:1}}}).filter(Boolean);
   if(!R.length)return null;return Object.assign({},...R,{t:R.map(r=>r.t).join(' '),demo:R.some(r=>r.demo)})}
 
- /* ---- voix (synthèse du navigateur) ---- */
- let mute=store.get('jv-mute',false),talkT=0;
- const talking=on=>{document.body.classList.toggle('jx-talk',on);TB().radio?.duck?.(on)};
- function speak(t){if(mute||!('speechSynthesis' in window))return;const S=speechSynthesis;S.cancel();
-  const u=new SpeechSynthesisUtterance(t.replace(/«|»/g,'').replace(/°/g,' degrés').replace(/…/g,'')),V=S.getVoices().filter(v=>/^fr/i.test(v.lang));
-  const v=V.find(v=>/fr[-_]FR/i.test(v.lang)&&/henri|paul|thomas|nicolas|claude|antoine|guillaume|male/i.test(v.name)&&!/female/i.test(v.name))||V.find(v=>/fr[-_]FR/i.test(v.lang))||V[0];
-  u.lang='fr-FR';if(v)u.voice=v;u.pitch=.85;u.rate=1.05;u.onstart=()=>talking(true);u.onend=u.onerror=()=>{clearTimeout(talkT);talking(false)};clearTimeout(talkT);talkT=setTimeout(()=>talking(false),2500+t.length*95);S.speak(u)}
- try{speechSynthesis.getVoices()}catch(e){}
-
- /* ---- console ---- */
- const X=document.createElement('div');X.className='jx';X.id='jx';X.hidden=true;
- X.innerHTML=`<div class="jx-card" role="dialog" aria-modal="true" aria-label="Jarvis"><div class="jx-head"><div class="jx-orb" aria-hidden="true"><i></i><i></i><i></i><b></b></div><div class="jx-t"><b>JARVIS</b><small id="jx-st">À tes ordres</small></div>
-  <button type="button" class="jx-b" id="jx-mute"></button><button type="button" class="jx-b" id="jx-x" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
-  <div class="jx-log" id="jx-log" aria-live="polite"></div><div class="jx-chips" id="jx-chips"></div>
-  <form class="jx-f" id="jx-f"><input id="jx-i" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" maxlength="200" placeholder="Écris un ordre…" aria-label="Ordre pour Jarvis"><button type="submit" aria-label="Envoyer"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 5.5 19.5 12 13 18.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form></div>`;
- document.body.appendChild(X);
- const I=$('#jx-i'),LG=$('#jx-log');let hist=store.get('jv-hist',[]),hi=-1;
- const chips=L=>{$('#jx-chips').innerHTML=L.map(c=>`<button type="button" data-c="${esc(c)}">${esc(c)}</button>`).join('')};
- const mUI=()=>{const b=$('#jx-mute');b.classList.toggle('off',mute);b.setAttribute('aria-label',mute?'Remettre la voix':'Couper la voix');b.innerHTML=`<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>${mute?'<path d="M16 9.5l5 5M21 9.5l-5 5"':'<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"'} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;$('#jx-st').textContent=mute?'À tes ordres (voix coupée)':'À tes ordres'};mUI();
- const line=(c,t,tag)=>{const d=document.createElement('div');d.className='jx-l '+c;d.textContent=t;if(tag){const s=document.createElement('small');s.textContent='Démo : maison pas encore branchée';d.appendChild(s)}LG.appendChild(d);while(LG.children.length>30)LG.firstChild.remove();LG.scrollTop=LG.scrollHeight};
- function send(raw){raw=raw.trim();if(!raw)return;line('me',raw);hist=[raw,...hist.filter(x=>x!==raw)].slice(0,20);store.set('jv-hist',hist);hi=-1;I.value='';
-  const r=exec(raw);if(!r)return;line('jv'+(r.bad?' bad':''),r.t,r.demo);speak(r.t);window.hudPulse?.();chips(r.chips||(r.help?HELP:sug()));
-  if(r.tv){close(()=>TB().tv.open(r.tv===true?null:r.tv));return}
-  if(r.go!=null){TB().toast?.(r.t);close(()=>TB().nav(r.go));return}
-  if(r.left)TB().toast?.(r.t);
-  if(r.close)setTimeout(()=>close(),900)}
- const sug=()=>{const h=new Date().getHours(),L=['Fais-moi le point'];L.push(lightsOn()?'Éteins tout':'Allume le salon');L.push(TB().radio?.on()?'Éteins la radio':'Mets la radio');L.push('Ajoute un panier de bois');L.push(h>=20||h<5?'Bonne nuit':h<11?'Je pars':'Je rentre');L.push('Aide');return L};
- function open(){if(!X.hidden){I.focus();return}X.hidden=false;TB().ov?.push('jarvis');if(!LG.children.length)line('jv',"Je t'écoute. Écris ce que je dois faire.");chips(sug());LG.scrollTop=LG.scrollHeight;I.focus()}
- function close(then){if(X.hidden){then&&then();return}if(TB().ov)TB().ov.close('jarvis',then);else{X.hidden=true;then&&then()}}
- if(TB().ov)TB().ov.add('jarvis',()=>{X.hidden=true;I.blur()},()=>!X.hidden);
- $('#jx-f').addEventListener('submit',e=>{e.preventDefault();send(I.value)});
- $('#jx-chips').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)send(b.dataset.c)});
- $('#jx-x').addEventListener('click',()=>close());X.addEventListener('click',e=>{if(e.target===X)close()});
- $('#jx-mute').addEventListener('click',()=>{mute=!mute;store.set('jv-mute',mute);if(mute){try{speechSynthesis.cancel()}catch(e){}talking(false)}mUI()});
- I.addEventListener('keydown',e=>{if(e.key==='ArrowUp'&&hist.length){e.preventDefault();hi=Math.min(hist.length-1,hi+1);I.value=hist[hi]}else if(e.key==='ArrowDown'){e.preventDefault();hi=Math.max(-1,hi-1);I.value=hi<0?'':hist[hi]}});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!X.hidden){e.preventDefault();close()}else if((e.key==='j'||e.key==='k')&&(e.ctrlKey||e.metaKey)){e.preventDefault();open()}});
- document.addEventListener('click',e=>{if(e.target.closest('[data-jx]')&&!document.body.classList.contains('editing')){e.preventDefault();open()}});
- window.jarvis={exec,open};
+ /* la console, la voix, le briefing et les alertes sont dans jarvis-ai.js */
+ window.jarvis={exec,waiting:()=>!!wait};
 }
 
 /* =====================================================================
@@ -867,3 +832,5 @@ setTimeout(onPage,300);
 setInterval(()=>{if(document.hidden)return;tickHome();tickEnergy();if(curPg()==='maison'){renderPlan();if(!document.activeElement?.closest('#mz-clim'))renderClim();const r=room(selRoom),sb=$('#mz-room-t .jv-sub');if(sb&&r.t!=null)sb.textContent=f1(r.t)+' °C'}},6000);
 setInterval(()=>{loadSun().then(()=>tickEnergy())},20*60e3);
 document.addEventListener('jv-amb',e=>{AFromApp=true;AK='';setAmb(e.detail)});
+/* accès pour l'assistant J.A.R.V.I.S. */
+window.JV={get H(){return H},get E(){return E},lightsOn,allDev,room,setDev,findDev,setRoomLights,insideAvg,saveH,renderHome,SCENES,logIt,kW,homeLoadKW};
