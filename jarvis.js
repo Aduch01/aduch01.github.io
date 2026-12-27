@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=85';
+import {PLACE} from './config.js?v=86';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -567,6 +567,7 @@ $('#pv-play')?.addEventListener('click',()=>{if(pvPlay){stopPv();return}pvH=5;$(
  const firstLot=()=>W.lots.length?W.lots.map(l=>l.date).sort()[0]:T0();
  const sumRange=(a,b)=>{let s=0;for(let d=a;d<=b;d=addD(d,1))s+=conso(d);return s};
  const stockNow=()=>{const T=T0(),inn=W.lots.filter(l=>l.date<=T).reduce((a,l)=>a+ +l.st,0);return Math.max(0,inn-sumRange(firstLot(),T))};
+ window.JV_BOIS={stock:()=>stockNow(),a7:()=>sumRange(addD(T0(),-6),T0())/7,today:()=>conso(T0())};
  const seasonStart=()=>{const d=new Date();const y=d.getMonth()>=8?d.getFullYear():d.getFullYear()-1;return y+'-10-01'};
  const prixMoy=()=>{const L=W.lots.filter(l=>+l.prix>0);const st=L.reduce((a,l)=>a+ +l.st,0);return st?L.reduce((a,l)=>a+ +l.prix,0)/st:0};
  async function load(){try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${PLACE.lat}&longitude=${PLACE.lon}&daily=temperature_2m_mean&past_days=92&forecast_days=7&timezone=Europe%2FParis`);const j=await r.json();
@@ -656,3 +657,5 @@ setTimeout(onPage,300);
 setInterval(()=>{if(document.hidden)return;tickHome();tickEnergy();if(curPg()==='maison'){renderPlan();if(!document.activeElement?.closest('#mz-clim'))renderClim();const r=room(selRoom),sb=$('#mz-room-t .jv-sub');if(sb&&r.t!=null)sb.textContent=f1(r.t)+' °C'}},6000);
 setInterval(()=>{loadSun().then(()=>tickEnergy())},20*60e3);
 document.addEventListener('jv-amb',e=>{AFromApp=true;AK='';setAmb(e.detail)});
+/* accès pour l'assistant J.A.R.V.I.S. */
+window.JV={get H(){return H},get E(){return E},lightsOn,allDev,room,setDev,findDev,setRoomLights,insideAvg,saveH,renderHome,SCENES,logIt,kW,homeLoadKW};
