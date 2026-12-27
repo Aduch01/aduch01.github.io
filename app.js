@@ -3,7 +3,7 @@
 import {initializeApp} from './lib/firebase-app.js';
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from './lib/firebase-firestore.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from './lib/firebase-auth.js';
-import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=85';
+import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=86';
 
 /* état partagé déclaré en premier : évite les erreurs « before initialization » au démarrage */
 var curPage='',firstGo=true,wxKind='',wxP=[],wxRaf=0,wxVis=true,flash=0;
@@ -529,10 +529,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tomenu]');
 var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var MO=null;
 function fxBadge(t,ok){const b=$('#fxinfo');if(b){b.textContent=t;b.classList.toggle('ok',!!ok)}}
-fxBadge(RM?'Version 85 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 85 · chargement des animations…');
+fxBadge(RM?'Version 86 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 86 · chargement des animations…');
 if(!RM){const sc=document.createElement('script');sc.src='lib/motion.js';sc.async=true;
- sc.onerror=()=>fxBadge('Version 85 · animations non chargées (connexion ?)');
- sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 85 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 85 · animations non chargées')};document.head.appendChild(sc)}
+ sc.onerror=()=>fxBadge('Version 86 · animations non chargées (connexion ?)');
+ sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 86 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 86 · animations non chargées')};document.head.appendChild(sc)}
 const SPR={type:'spring',stiffness:420,damping:28};
 function fx(el,kf,o){if(!MO||!el)return null;try{return MO.animate(el,kf,{type:'spring',stiffness:420,damping:28,...o})}catch(e){return null}}
 function fxView(v){if(!MO||!v)return;
@@ -633,7 +633,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editing)setEdit(fal
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const N=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9':,\s-]/g,' ').replace(/\s+/g,' ').trim();
 let rec=null,listening=false;
-function say(t){$('#vo-res').textContent=t;try{if(!speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=1.05;
+let SAY=null;/* Jarvis récupère ici les réponses */
+function say(t){if(SAY){SAY(t);return}$('#vo-res').textContent=t;try{if(!speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=1.05;
  const v=speechSynthesis.getVoices().find(v=>/^fr/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 function voOpen(){const was=$('#vo').hidden;$('#vo').hidden=false;if(was&&typeof fx==='function'){fx($('.vo-card'),{opacity:[0,1],y:[40,0],scale:[.96,1]},{stiffness:380,damping:26})}$('#vo-help').hidden=true;$('#vo-heard').textContent='Je t\'écoute…';$('#vo-res').textContent='';}
 function voClose(){$('#vo').hidden=true;try{rec&&rec.abort()}catch(e){}listening=false;armed=0;$('#orb').classList.remove('on')}
@@ -814,7 +815,7 @@ function ovStack(){const st=history.state||{};return st.tb==='ov'?st.o:[]}
 function ovPush(n){const o=ovStack();if(o.includes(n))return;history.pushState({tb:'ov',o:[...o,n],h:location.hash},'',location.href)}
 function ovClose(n,then){const o=ovStack();if(o[o.length-1]===n){afterPop=then||null;history.back()}else{OV[n]();then&&then()}}
 /* point d'entrée unique : ouvrir une page, une recette ou revenir à l'accueil */
-function nav(h){h=String(h||'').replace(/^#/,'');
+let NAVOFF=false;function nav(h){if(NAVOFF)return;h=String(h||'').replace(/^#/,'');
  if(/^recette-[a-z0-9-]+$/.test(h)){openSheet(h.slice(8));return}
  const k=pageOf(h),go=()=>goPage(k);
  const o=ovStack();if(o.length){afterPop=()=>nav(h);history.go(-o.length);return}
@@ -950,7 +951,7 @@ $('#kb-board').addEventListener('click',e=>{if(Date.now()-(kDrag?.end||0)<300)re
  PG.addEventListener('touchcancel',reset,{passive:true})}
 
 /* ---------- paramètres cachés (appui long sur l'heure) ---------- */
-let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'85'+' · '+location.host;status(S.canW?'':'');
+let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'86'+' · '+location.host;status(S.canW?'':'');
  fx($('.set-card'),{opacity:[0,1],scale:[.92,1],y:[20,0]},{stiffness:340,damping:24})}
 function closeSettings(then){if(!$('#settings').hidden)ovClose('settings',then);else then&&then()}
 $('#set-x').addEventListener('click',()=>closeSettings());
@@ -982,7 +983,7 @@ $('#fs').addEventListener('click',async()=>{try{document.fullscreenElement?await
 lockUI();rerender();renderWx();
 
 /* ---------- mise à jour automatique : recharge la page quand une nouvelle version est en ligne ---------- */
-{const APPV='85';
+{const APPV='86';
  async function chk(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j.v&&j.v!==APPV&&!editing&&$('#vo').hidden&&!document.querySelector('textarea:focus,input:focus')){location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash)}}catch(e){}}
  setInterval(chk,3*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setTimeout(chk,4000)}
@@ -1126,4 +1127,11 @@ $('#tv-screen').addEventListener('click',e=>{if(e.target.id==='tv-stop'){tvCur=n
 function tvLeave(){if(tvCur&&tvCur.yt){const f=$('#tv-screen iframe');if(f)f.remove();tvCur=null;$('#tv-screen').innerHTML='<div class="tv-idle"><span>📺</span><b>Choisis une chaîne</b><small>Comme sur la télécommande : touche un numéro.</small></div>';document.querySelectorAll('.tv-ch.on').forEach(b=>b.classList.remove('on'))}}
 
 window.__st=()=>({page:curPage,org:editing,okd:OKD,micOn:wOn,vo:!$('#vo').hidden,recette:!!SHEET,param:!$('#settings').hidden});
-window.__V='85';window.__ok=true;
+/* accès pour Jarvis (jarvis.js) */
+window.tableau={nav,today:TODAY,parseDate,rdvs,wx:()=>D.wx,toast:t=>toastTop(t,true),
+ courses:()=>csItems().filter(x=>CS.sel[x.id]&&!CS.got.includes(x.id)).map(x=>(CS.sel[x.id]>1?CS.sel[x.id]+' ':'')+x.n),
+ run:(raw,quiet)=>{const o=[];SAY=t=>o.push(t);NAVOFF=!!quiet;try{handle(raw)}finally{SAY=null;NAVOFF=false}return o},
+ ov:{push:ovPush,close:ovClose,add:(n,f,is)=>{OV[n]=f;ovIsOpen[n]=is}},
+ tv:{list:()=>TNT.map(x=>({n:x.name})),open:n=>{nav('tv');const c=n&&TNT.find(x=>x.name===n);if(c)tvShow(c)}},
+ radio:{list:()=>ST,on:()=>RD.on,power,vol:()=>RD.vol,setVol,next:d=>{if(!RD.on)power(true);seek(d)},play:s=>{if(s)setF(s.f);if(!RD.on)power(true);else if(s)tuneNow()},duck:on=>{if(!RD.on)return;if(on)RA.volume=RA.volume*.3;else mix()}}};
+window.__V='86';window.__ok=true;

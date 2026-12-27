@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=85';
+import {PLACE} from './config.js?v=86';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -253,7 +253,7 @@ function renderEnCard(){const B=$('#h-en');if(!B||!E)return;const e=E,p=Math.rou
  const ln=(x1,y1,x2,y2,on,rev,c,pw)=>`<path d="M${x1} ${y1}L${x2} ${y2}" class="fl-p"/>${on?`<path d="M${x1} ${y1}L${x2} ${y2}" class="fl-a ${c}${rev?' rev':''}" style="--sp:${(2.2-clamp(pw/3,0,1.4)).toFixed(2)}s;stroke-width:${(2+clamp(pw,0,3)).toFixed(1)}"/>`:''}`;
  const nd=(x,y,c,ic,v,l)=>`<g transform="translate(${x} ${y})"><circle r="22" class="fl-c"/><circle r="22" fill="none" stroke="${c}" stroke-width="2"/><text y="-3" text-anchor="middle" font-size="15">${ic}</text><text y="12" class="hen-v">${v}</text><text y="36" class="hen-l">${l}</text></g>`;
  const ap=[];if(typeof AP!=='undefined'&&AP){for(const k of ['linge','vaisselle']){const s=apState(k);ap.push([k==='linge'?'🧺':'🍽️',AP_DEF[k].n,s?kW(s.w/1000):'arrêt',!!s])}ap.push(['🚿','Chauffe-eau',AP.eau.on?kW(2.4):Math.round(AP.eau.temp)+' °C',AP.eau.on]);ap.push(['🚗','Zoé',AP.zoe.on?'⚡ '+Math.round(AP.zoe.soc)+' %':Math.round(AP.zoe.soc)+' %',AP.zoe.on])}
- B.innerHTML=`<svg class="hen-svg" viewBox="0 0 240 150" role="img" aria-label="Flux d'énergie">
+ B.innerHTML=`<svg class="hen-svg" viewBox="0 8 240 150" role="img" aria-label="Flux d'énergie">
   ${ln(40,32,120,75,e.pv>.03,false,'sun',e.pv)}${ln(120,75,200,32,true,false,'home',e.load)}${ln(40,118,120,75,Math.abs(e.bat)>.03,e.bat>0,'bat',Math.abs(e.bat))}${ln(200,118,120,75,Math.abs(e.grid)>.03,e.grid<0,'grid',Math.abs(e.grid))}
   <circle cx="120" cy="75" r="6" class="fl-hub"/>
   ${nd(40,32,'#ffd23f','☀️',kW(e.pv),'Solaire')}${nd(200,32,'#5ef0ff','🏠',kW(e.load),'Maison')}
@@ -266,16 +266,10 @@ function renderEnCard(){const B=$('#h-en');if(!B||!E)return;const e=E,p=Math.rou
    ===================================================================== */
 function renderCore(){renderEnCard();const el=$('#jv-core-in');if(!el||!E)return;const n=lightsOn(),p=Math.round(E.socp),a=insideAvg();
  const msg=H.alarm?'Alarme activée · maison sous surveillance':E.pv>0.05?'Le soleil produit '+kW(E.pv)+' en ce moment':'Tous les systèmes sont opérationnels';
- if(!el.firstChild){el.innerHTML=`<div class="core"><div class="core-head"><a href="#energie" class="core-orb" aria-label="Énergie"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="co-g"><stop offset="0" stop-color="#e8fdff"/><stop offset=".35" stop-color="#5ef0ff"/><stop offset="1" stop-color="#0b4b8a" stop-opacity="0"/></radialGradient></defs>
-   <circle cx="100" cy="100" r="96" class="co-r0"/><g class="co-spin"><circle cx="100" cy="100" r="86" class="co-r1"/></g><g class="co-spin2"><circle cx="100" cy="100" r="74" class="co-r2"/></g>
-   <circle cx="100" cy="100" r="62" class="co-bt" id="co-bt" transform="rotate(-90 100 100)"/>
-   ${Array.from({length:10},(_,i)=>{const a=i/10*6.283;return `<rect x="96" y="44" width="8" height="16" rx="2" class="co-seg" transform="rotate(${i*36} 100 100)"/>`}).join('')}
-   <circle cx="100" cy="100" r="34" fill="url(#co-g)" class="co-heart"/><circle cx="100" cy="100" r="20" class="co-in"/>
-   </svg><div class="co-pct"><span id="co-pct"></span></div></a>
-   <div class="core-txt"><div class="co-name">J.A.R.V.I.S.<span>Tableau de bord</span></div><div class="co-msg" id="co-msg"></div></div></div>
-   <div class="co-grid"><a href="#energie"><small>Solaire</small><b id="co-pv"></b></a><a href="#energie"><small>Batterie</small><b id="co-bat"></b></a><a href="#maison"><small>Lumières allumées</small><b id="co-li"></b></a><a href="#maison"><small>Intérieur</small><b id="co-t"></b></a></div></div>`}
- const L=2*Math.PI*62;$('#co-bt').setAttribute('stroke-dasharray',`${L*p/100} ${L}`);
- $('#co-pct').innerHTML=`${p}<small>%</small>`;$('#co-msg').textContent=msg;$('#co-pv').textContent=kW(E.pv);$('#co-bat').textContent=p+' %';$('#co-li').textContent=n+' / '+allDev().filter(d=>d.k==='light').length;$('#co-t').textContent=f1(a)+' °C';
+ if(!el.firstChild){el.innerHTML=`<div class="core"><div class="hc-stage"><canvas id="hc" aria-hidden="true"></canvas><button type="button" class="hc-hit" data-jx aria-label="Donner un ordre à Jarvis"></button>
+   <a class="hc-r a" href="#energie"><small>Solaire</small><b id="co-pv"></b></a><a class="hc-r b" href="#energie"><small>Batterie</small><b id="co-bat"></b></a><a class="hc-r c" href="#maison"><small>Lumières</small><b id="co-li"></b></a><a class="hc-r d" href="#maison"><small>Intérieur</small><b id="co-t"></b></a></div>
+   <div class="hc-n"><b>JARVIS</b><div class="co-msg" id="co-msg"></div></div><button type="button" class="co-ask" data-jx><span>Donne un ordre à Jarvis…</span><i aria-hidden="true">➤</i></button></div>`}
+ $('#co-msg').textContent=msg;$('#co-pv').textContent=kW(E.pv);$('#co-bat').textContent=p+' %';$('#co-li').textContent=n+' / '+allDev().filter(d=>d.k==='light').length;$('#co-t').textContent=f1(a)+'°';
  el.querySelector('.core').classList.toggle('alarm',!!H.alarm)}
 
 /* =====================================================================
@@ -551,6 +545,7 @@ $('#pv-play')?.addEventListener('click',()=>{if(pvPlay){stopPv();return}pvH=5;$(
 /* =====================================================================
    BOIS DE CHAUFFAGE : gestion complète (page Bois) + carte de l'accueil, mêmes données
    ===================================================================== */
+let BOIS=null; // accès pour Jarvis
 {const HB=$('#h-bois'),PG=$('#v-bois');if(HB||PG){
  const T0=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
  const addD=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
@@ -620,6 +615,8 @@ $('#pv-play')?.addEventListener('click',()=>{if(pvPlay){stopPv();return}pvH=5;$(
    if(dl){const l=W.lots.find(x=>x.id===dl.dataset.del);if(l&&confirm('Supprimer la livraison '+l.ess+' de '+fr2(+l.st)+' st ?')){W.lots=W.lots.filter(x=>x!==l);save();renderAll()}}
    if(st){const k=st.dataset.st,v=+st.dataset.sv,lim={saison:[1,40],base:[10,22],cap:[1,100],panier:[.01,.2],brouette:[.03,.5]}[k];W[k]=clamp(Math.round((W[k]+v)*100)/100,lim[0],lim[1]);save();renderAll()}
    if(tb){pv=tb.dataset.w;document.querySelectorAll('#bw-tabs button').forEach(x=>x.classList.toggle('on',x===tb));renderPage()}})}
+ BOIS={fr:fr2,stock:stockNow,week:()=>sumRange(addD(T0(),-6),T0()),days:()=>{const a=sumRange(addD(T0(),-6),T0())/7;return a>0?Math.round(stockNow()/a):0},
+  add:(k,q)=>{const T=T0();W.man[T]=Math.max(0,Math.round(((W.man[T]??0)+W[k]*q)*1000)/1000);save();renderAll();return W.man[T]}};
  renderAll();load();setInterval(load,3*3600e3)}}
 
 /* =====================================================================
@@ -639,6 +636,220 @@ $('#pv-play')?.addEventListener('click',()=>{if(pvPlay){stopPv();return}pvH=5;$(
  b.addEventListener('click',async()=>{try{if(on())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);else await (el.requestFullscreen||el.webkitRequestFullscreen).call(el)}catch(e){}upd()});
  document.addEventListener('fullscreenchange',upd);document.addEventListener('webkitfullscreenchange',upd);
  if(!(el.requestFullscreen||el.webkitRequestFullscreen))b.hidden=true}}
+
+/* =====================================================================
+   JARVIS : on lui écrit un ordre, il l'exécute et répond à voix haute
+   (aucune écoute du micro ; tout se passe dans l'appli, rien n'est envoyé ailleurs)
+   ===================================================================== */
+{const TB=()=>window.tableau||{};
+ const nz=t=>String(t).replace(/(\d)\.(\d)/g,'$1,$2').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,"'").replace(/œ/g,'oe').replace(/[^a-z0-9':,\s-]/g,' ').replace(/\s+/g,' ').trim();
+ const NB={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10};
+ const num=t=>{const m=t.match(/(\d+(?:,\d+)?)/);return m?parseFloat(m[1].replace(',','.')):null};
+ const lst=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
+ const pl=(n,s,p)=>n+' '+(n>1?(p||s+'s'):s);
+ const deg=n=>f1(n).replace(',0','')+' degrés';
+ const OFF=/\b(eteins|eteint|eteindre|coupe|couper|arrete|arreter|stoppe|stop|desactive|debranche)\b/,ON=/\b(allume|allumer|rallume|mets|met|active|lance|demarre|branche)\b/;
+ const ROOMS=[['salon',/\b(salon|sejour)\b/],['cuisine',/\bcuisine\b/],['chambre',/\bchambre\b/],['sdb',/\bsalle de bains?\b/],['garage',/\b(atelier|garage)\b/],['ext',/\b(exterieur|dehors|jardin)\b/]];
+ const IN={salon:'au salon',cuisine:'dans la cuisine',chambre:'dans la chambre',sdb:'dans la salle de bain',garage:"à l'atelier",ext:'dehors'};
+ const roomsIn=t=>ROOMS.filter(([,re])=>re.test(t)).map(([id])=>id);
+ const demo=t=>({t,demo:true}),ok=(t,go)=>({t,go});
+ const HELP=['Éteins tout','Allume le salon à 40 %','Chauffage à 20','Ferme les volets','Mets Nostalgie','Ajoute un panier de bois','Ajoute du lait et 2 baguettes','Rendez-vous demain à 14 h garage','Quel temps demain ?','Charge la voiture','Fais-moi le point'];
+ let wait=null; // question en attente de oui / non
+
+ function meteo(t){const w=TB().wx?.();if(!w?.jours?.length)return ok("La météo n'est pas encore chargée. Réessaie dans un instant.");
+  const P=TB().parseDate(t),i=Math.max(0,w.jours.findIndex(j=>j.date===P.date)),j=w.jours[i];
+  if(P.found&&w.jours[i].date!==P.date)return ok("Je n'ai la météo que pour les 7 prochains jours.");
+  const q=i===0?"Aujourd'hui":i===1?'Demain':cap1(new Date(j.date+'T12:00').toLocaleDateString('fr-FR',{weekday:'long'}));
+  return ok(`${q} : ${j.cond.toLowerCase()}, de ${j.min} à ${j.max} degrés, ${j.pluie} % de risque de pluie.`+(i===0?` Il fait ${w.actuelle} degrés en ce moment.`:''))}
+ const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1);
+ function rdvTxt(d,quand){const L=TB().rdvs().filter(r=>r.date===d);return L.length?`${quand}, tu as ${pl(L.length,'rendez-vous','rendez-vous')} : ${lst(L.map(r=>r.title+(r.heure?' à '+r.heure.replace(':',' h ').replace(' h 00',' h'):'')))}.`:`Aucun rendez-vous ${quand.toLowerCase()}.`}
+ function point(){const w=TB().wx?.(),o=[];if(w?.jours?.length)o.push(`Il fait ${w.actuelle} degrés, ${(w.condNow||w.jours[0].cond).toLowerCase()}.`);
+  const T=TB().today?.();if(T)o.push(rdvTxt(T,"Aujourd'hui"));
+  if(BOIS){const s=BOIS.stock(),d=BOIS.days();o.push(`Il reste ${BOIS.fr(s)} stères de bois${d?', environ '+d+' jours':''}.`)}
+  const n=lightsOn();o.push(n?`${pl(n,'lumière allumée','lumières allumées')}, batterie de la maison à ${Math.round(E.socp)} %.`:`Tout est éteint, batterie de la maison à ${Math.round(E.socp)} %.`);
+  return demo(o.join(' '))}
+
+ /* ---- un ordre ---- */
+ function one(raw){const t=nz(raw),off=OFF.test(t),n=num(t);let m;
+  if(!t)return null;
+  if(/^(aide|help|commandes?|que sais-tu|qu'est-ce que tu (sais|peux))/.test(t))return {t:'Écris-moi simplement ce que tu veux. Voici des exemples, touche-les pour essayer.',help:1};
+  if(/^(merci|super|parfait|top|nickel)\b/.test(t))return ok('Avec plaisir.');
+  if(/^(ferme(-toi)?|au revoir|bye|a plus|c'est bon|rien)$/.test(t))return {t:'À plus tard.',close:1};
+  if(/^(bonjour|bonsoir|salut|yo+|coucou|hello)\b/.test(t)||/\b(fais[- ]moi le point|le point|rapport|resume|bilan|briefing|quoi de neuf|etat de la maison)\b/.test(t)){const p=point();if(/^(bon|sal|yo|cou|hel)/.test(t))p.t=(new Date().getHours()>=18?'Bonsoir. ':'Bonjour. ')+p.t;return p}
+  /* scènes */
+  const sc=/^je (pars|m'en vais)|\bmode depart\b/.test(t)?'depart':/^je (rentre|suis rentre)|\bmode retour\b/.test(t)?'retour':/\bbonne nuit\b|je vais (me coucher|dormir|au lit)|\bmode nuit\b/.test(t)?'nuit':/\b(mode |scene )?(cinema|film)\b/.test(t)&&!/\btele\b/.test(t)?'cine':/\b(mode|scene) atelier\b/.test(t)?'atelier':null;
+  if(sc){const s=SCENES.find(x=>x[0]===sc);s[3]();saveH();logIt('Scène « '+s[1]+' » lancée');renderHome();
+   return demo({depart:"Tout est éteint, les volets se ferment et l'alarme est activée. Bonne route.",retour:"Bon retour. Alarme coupée, salon allumé et chauffage à 20,5 degrés.",nuit:"Bonne nuit. Tout est éteint, volets fermés, alarme activée.",cine:'Mode cinéma : volet du salon fermé, lumière tamisée.',atelier:"L'atelier est allumé et le compresseur est en marche."}[sc])}
+  /* tout éteindre */
+  if(off&&/\btout(es)?\b/.test(t)&&!roomsIn(t).length&&!/\b(lumieres?|lampes?|volets?)\b/.test(t)){for(const d of allDev()){const [,x]=findDev(d.id);if(['light','plug','heat'].includes(x.k))x.on=false}saveH();logIt('Tout éteint');renderHome();if(TB().radio?.on())TB().radio.power(false);return demo("C'est fait : lumières, prises et radio éteintes.")}
+  /* radio et son ; télé */
+  const R=TB().radio,find=(L)=>L.filter(x=>{const k=nz(x.n);return k&&new RegExp('(^|\\s)'+k.replace(/[^a-z0-9 ]/g,'.')+'(\\s|$)').test(t)}).sort((a,b)=>b.n.length-a.n.length)[0];
+  if(R&&!/^(ouvre|affiche|montre|va)\b/.test(t)&&!/\b(rendez-vous|rdv|liste|courses)\b/.test(t)){const st=find(R.list()),ch=find(TB().tv.list()),tv=/\b(tele|television|tv)\b/.test(t);
+   if(tv||(ch&&(!st||ch.n.length>st.n.length))){if(off){const p=findDev('p1')[1];if(p.on)setDev('p1',{on:false});return ok('Télé coupée.','')}return {t:ch?ch.n+', tout de suite.':'Voici la télé.',tv:ch?ch.n:true}}
+   if(/\b(son|volume)\b/.test(t)){const v=R.vol();let x=n!=null?n/100:/\b(monte|augmente|plus)\b/.test(t)?v+.2:/\b(baisse|diminue|moins)\b/.test(t)?v-.2:off||/\bmuet\b/.test(t)?0:null;if(x==null)return ok(`Le son de la radio est à ${Math.round(v*100)} %.`);x=clamp(x,0,1);R.setVol(x);return ok(`Son de la radio à ${Math.round(x*100)} %.`)}
+   if(/\b(station|radio) suivante\b|^suivante$/.test(t)){R.next(1);return ok('Station suivante.')}
+   if(/\b(station|radio) precedente\b|^precedente$/.test(t)){R.next(-1);return ok('Station précédente.')}
+   if(st||/\b(radio|musique)\b/.test(t)){if(off){R.power(false);return ok('Radio éteinte.')}R.play(st);return ok(st?`Je mets ${st.n}.`:'Radio allumée.')}}
+  /* appareils */
+  const ap=/\blave[- ]vaisselle\b/.test(t)?'vaisselle':/\blave[- ]linge\b|\bmachine( a laver)?\b|\blessive\b/.test(t)&&!/^(ajoute|achete|rajoute|il )/.test(t)?'linge':null;
+  if(ap){const N2=ap==='linge'?'Le lave-linge':'Le lave-vaisselle',s=apState(ap);const go=()=>{saveAP();tickEnergy();renderAp()};
+   if(off){if(!s)return demo(N2+' est déjà arrêté.');AP[ap].t0=0;logIt(AP_DEF[ap].n+' arrêté');go();return demo(N2+' est arrêté.')}
+   if(ON.test(t)||/\bfais tourner\b/.test(t)){if(s)return demo(`${N2} tourne déjà, il reste ${s.left} minutes.`);AP[ap].t0=Date.now();logIt(AP_DEF[ap].n+' lancé ('+AP_DEF[ap].prog+')');go();return demo(`${N2} est lancé, programme ${AP_DEF[ap].prog.replace('°',' degrés')}, ${AP_DEF[ap].min} minutes.`)}
+   return demo(s?`${N2} tourne : ${s.ph.toLowerCase()}, il reste ${s.left} minutes.`:N2+' est arrêté.')}
+  if(/\bchauffe[- ]eau\b|\bballon\b|\beau chaude\b/.test(t)){const e=AP.eau,set=(md,on)=>{e.mode=md;if(on!=null)e.on=on;saveAP();tickEnergy();renderAp()};
+   if(off){set('off',false);logIt('Chauffe-eau : coupé');return demo('Chauffe-eau coupé.')}
+   if(/\bauto/.test(t)){set('auto');logIt('Chauffe-eau : mode auto');return demo('Chauffe-eau en automatique.')}
+   if(ON.test(t)||/\bforce\b/.test(t)){set('force',e.temp<60);logIt('Chauffe-eau : marche forcée');return demo(`Chauffe-eau en marche forcée, l'eau est à ${Math.round(e.temp)} degrés.`)}
+   return demo(`L'eau est à ${Math.round(e.temp)} degrés, le chauffe-eau ${e.on?'chauffe':'est en veille'}.`)}
+  if(/\b(zoe|voiture)\b/.test(t)&&!/^(ajoute|achete)|rendez-vous|rdv/.test(t)){const z=AP.zoe,set=(md,on)=>{z.mode=md;if(on!=null)z.on=on;saveAP();tickEnergy();renderAp()};
+   if(off){set('off',false);logIt('Zoé : charge coupée');return demo(`Charge arrêtée, la Zoé est à ${Math.round(z.soc)} %.`)}
+   if(/\bauto/.test(t)){set('auto');logIt('Zoé : charge auto');return demo('La Zoé se chargera avec le soleil ou en heures creuses.')}
+   if(/\b(charge|recharge|branche|lance)\b/.test(t)&&!/\b(combien|quel|niveau|ou en est)\b/.test(t)){if(z.soc>=99)return demo('La Zoé est déjà pleine.');set('force',true);logIt('Zoé : charge lancée');const mn=Math.round((100-z.soc)/100*52/(7.4*.9)*60);return demo(`Charge lancée. La Zoé est à ${Math.round(z.soc)} %, pleine dans ${mn>=60?Math.floor(mn/60)+' h '+String(mn%60).padStart(2,'0'):mn+' minutes'}.`)}
+   return demo(`La Zoé est à ${Math.round(z.soc)} %, soit ${Math.round(z.soc/100*395)} kilomètres${z.on?', en charge':''}.`)}
+  /* sécurité */
+  if(/\balarme\b/.test(t)){if(!off&&!ON.test(t))return demo(`L'alarme est ${H.alarm?'activée':'désactivée'}.`);H.alarm=!off;logIt('Alarme '+(H.alarm?'activée':'désactivée'));saveH();renderHome();return demo('Alarme '+(H.alarm?'activée.':'désactivée.'))}
+  if(/\bcameras?\b/.test(t)){if(!off&&!ON.test(t))return demo(`Les caméras sont ${H.cam?'en surveillance':'coupées'}.`);H.cam=!off;logIt('Caméras '+(H.cam?'activées':'coupées'));saveH();renderHome();return demo('Caméras '+(H.cam?'activées.':'coupées.'))}
+  if(/\bportail\b/.test(t)){const o=/\bouvre\b/.test(t),f=/\bferme\b/.test(t);if(!o&&!f)return demo(`Le portail est ${findDev('g1')[1].open?'ouvert':'fermé'}.`);setDev('g1',{open:o});return demo('Portail '+(o?'ouvert.':'fermé.'))}
+  /* volets */
+  if(/\bvolets?\b/.test(t)){const V=allDev().filter(d=>d.k==='shutter'),rs=roomsIn(t),L=rs.length?V.filter(d=>rs.includes(d.room.id)):V;
+   if(!L.length)return demo("Il n'y a pas de volet ici.");
+   const p=n!=null?clamp(Math.round(n),0,100):/\bmoitie\b/.test(t)?50:/\b(ferme|baisse|descends)\b/.test(t)?0:/\b(ouvre|monte|leve|remonte)\b/.test(t)?100:null;
+   if(p==null)return demo(lst(L.map(d=>`${d.room.n.toLowerCase()} : ${d.pos===0?'fermé':d.pos===100?'ouvert':'ouvert à '+d.pos+' %'}`))+'.');
+   for(const d of L)findDev(d.id)[1].pos=p;saveH();logIt((rs.length?'Volet '+rs.map(r=>room(r).n.toLowerCase()).join(', '):'Tous les volets')+' à '+p+' %');renderHome();
+   return demo((L.length>1?'Volets ':'Volet ')+(p===0?(L.length>1?'fermés':'fermé'):p===100?(L.length>1?'ouverts':'ouvert'):'à '+p+' %')+(rs.length?' '+rs.map(r=>IN[r]).join(' et '):'')+'.')}
+  /* chauffage */
+  if(/\bchauffage\b|\bconsigne\b|\bthermostat\b/.test(t)||/^(j'ai|il fait) (trop )?(froid|chaud)$/.test(t)){const h=H.heat;
+   const up=/\b(monte|augmente|plus)\b|froid/.test(t),dn=/\b(baisse|diminue|moins)\b|chaud$/.test(t);
+   if(n!=null){const v=clamp(Math.round(n*2)/2,14,26);h.set=v;h.on=true}else if(up){h.on=true;h.set=clamp(h.set+1,14,26)}else if(dn)h.set=clamp(h.set-1,14,26);
+   else if(off)h.on=false;else if(ON.test(t))h.on=true;else return demo(`Chauffage ${h.on?'réglé à '+deg(h.set):'coupé'}, il fait ${deg(insideAvg())} dans la maison.`);
+   saveH();logIt(h.on?'Consigne à '+f1(h.set)+' °C':'Chauffage coupé');renderHome();
+   return demo(h.on?`Chauffage réglé à ${deg(h.set)}.${n!=null&&(n<14||n>26)?' Je reste entre 14 et 26.':''}`:'Chauffage coupé.')}
+  /* prises */
+  const pr=[['p2',/\bcafetiere\b|\bcafe\b/,'La cafetière','allumée','éteinte'],['p4',/\bcompresseur\b/,'Le compresseur','allumé','éteint'],['p5',/\bchargeur\b/,"Le chargeur d'outils",'allumé','éteint'],['p3',/\bseche-serviettes?\b/,'Le sèche-serviettes','allumé','éteint']].find(p=>p[1].test(t));
+  if(pr&&(off||ON.test(t)||/\bfais\b/.test(t))&&!/\b(liste|courses)\b/.test(t)){setDev(pr[0],{on:!off});return demo(`${pr[2]} est ${off?pr[4]:pr[3]}.`)}
+  /* lumières */
+  {const rs=roomsIn(t),L=allDev().filter(d=>d.k==='light'),NM=[['l2',/\bambiance\b/],['l3',/\bspots?\b/],['l4',/\bilot\b/],['l6',/\bchevet\b/],['l7',/\bmiroir\b/],['l8',/\bneons?\b/],['l9',/\bterrasse\b/],['l10',/\ballee\b/]].filter(x=>x[1].test(t)).map(x=>x[0]);
+   const word=/\b(lumieres?|lampes?|eclairage|plafonniers?|tout)\b/.test(t),up=/\b(monte|augmente)\b/.test(t),dn=/\b(baisse|tamise|diminue)\b/.test(t),act=off||/\b(allume|allumer|rallume)\b/.test(t)||up||dn||(n!=null&&/\b(mets|met|regle)\b|^(le |la |l'|les )?(lumieres?|salon|cuisine|chambre|atelier)/.test(t))||(word&&ON.test(t));
+   if((rs.length||NM.length||word)&&act){let S=NM.length?L.filter(d=>NM.includes(d.id)):L;if(rs.length&&!NM.length)S=S.filter(d=>rs.includes(d.room.id));if(/\bplafonnier\b/.test(t))S=S.filter(d=>d.n==='Plafonnier');if(!S.length)return demo("Je ne trouve pas cette lumière.");
+    if((up||dn)&&n==null){const O=S.filter(d=>d.on);S=O.length?O:S}
+    for(const d of S){const x=findDev(d.id)[1];if(off||n===0)x.on=false;else{x.on=true;if(n!=null)x.lvl=clamp(Math.round(n),5,100);else if(up)x.lvl=clamp(x.lvl+25,5,100);else if(dn)x.lvl=clamp(x.lvl-25,5,100)}}
+    const no=off||n===0,ou=NM.length?S.map(d=>d.n.toLowerCase()).join(', '):rs.length?rs.map(r=>IN[r]).join(' et '):'partout';saveH();logIt('Lumières '+(NM.length?'':rs.map(r=>room(r).n.toLowerCase()).join(', ')||'partout')+(NM.length?ou:'')+' : '+(no?'éteint':'allumé'));renderHome();
+    if(NM.length)return demo(`${cap1(lst(S.map(d=>d.n)))} : ${no?'éteint':n!=null||up||dn?S[0].id&&findDev(S[0].id)[1].lvl+' %':'allumé'}.`);
+    return demo(no?`Lumières éteintes ${ou}.`:n!=null?`Lumière à ${clamp(Math.round(n),5,100)} % ${ou}.`:up?`Je monte la lumière ${ou}.`:dn?`Je baisse la lumière ${ou}.`:`Lumières allumées ${ou}.`)}
+   if(/\b(lumieres?|lampes?)\b/.test(t)){const O=L.filter(d=>d.on);return demo(O.length?`${pl(O.length,'lumière allumée','lumières allumées')} : ${lst(O.map(d=>d.n.toLowerCase()+' '+IN[d.room.id]))}.`:'Toutes les lumières sont éteintes.')}}
+  /* bois */
+  if(BOIS&&(m=t.match(/(?:(\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)\s+)?(paniers?|brouettes?)(?:\s+de\s+bois)?(?:\s+dans le poele)?$/))&&/\b(ajoute|rajoute|mets|remets|mis|brule|enleve|retire|note)\b/.test(t)){const q=+m[1]||NB[m[1]]||1,k=/^panier/.test(m[2])?'panier':'brouette',mi=/\b(enleve|retire)\b/.test(t);const d=BOIS.add(k,mi?-q:q);return ok(`${pl(q,k)} ${mi?(k==='panier'?'retiré':'retirée'):(k==='panier'?'ajouté':'ajoutée')}${q>1?'s':''}. ${BOIS.fr(d)} stère${d>=2?'s':''} aujourd'hui, il en reste ${BOIS.fr(BOIS.stock())} en stock.`)}
+  if(BOIS&&/\b(bois|steres?|buches?)\b/.test(t)&&!/^(ouvre|affiche|montre|va)\b/.test(t)){if(/^(ajoute|rajoute|mets|remets)\b/.test(t))return {t:'Un panier ou une brouette ?',chips:['Ajoute un panier de bois','Ajoute une brouette de bois']};const d=BOIS.days();return ok(`Il reste ${BOIS.fr(BOIS.stock())} stères${d?', environ '+d+' jours au rythme actuel':''}. Tu en as brûlé ${BOIS.fr(BOIS.week())} sur 7 jours.`)}
+  /* questions */
+  if(/\bquelle heure\b|^heure$/.test(t))return ok('Il est '+new Date().getHours()+' h '+String(new Date().getMinutes()).padStart(2,'0')+'.');
+  if(/\bquel jour\b|\bquelle date\b|^date$/.test(t))return ok('On est '+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.');
+  if(/\btemperature\b/.test(t)&&(roomsIn(t).filter(r=>r!=='ext').length||/\b(maison|interieure?|dedans)\b/.test(t))){const r=roomsIn(t).filter(r=>r!=='ext');return demo(r.length?`Il fait ${lst(r.map(x=>deg(room(x).t)+' '+IN[x]))}.`:`Il fait ${deg(insideAvg())} dans la maison.`)}
+  if(/\b(batterie|solaire|panneaux?|production|consommation|consomme|energie|electricite)\b/.test(t)&&!/^(ouvre|affiche|montre|va|ajoute|achete)\b/.test(t)){const e=E;const u=v=>kW(v).replace(/ kW$/,' kilowatts').replace(/ W$/,' watts');return demo(`La maison consomme ${u(e.load)}, le solaire produit ${u(e.pv)} et la batterie est à ${Math.round(e.socp)} %.`)}
+  const NAVV=/^(ouvre|affiche|montre|va|vas|retourne|retour|reviens|emmene|voir)\b/;
+  if(/\b(meteo|pleuvoir|pleut|pleuvra|neige|neiger|neigera|temperature|fait-il|fera-t-il)\b|\bquel temps\b|\btemps (demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|aujourd)/.test(t)&&!NAVV.test(t)&&!/\b(rendez-vous|rdv)\b/.test(t))return meteo(t);
+  if(/^(j'ai quoi|qu'est-ce que j'ai|quels?|quand|mes|mon prochain|prochain|ai-je|est-ce que|lis|combien)\b/.test(t)&&/\b(rendez-vous|rdv|agenda|planning|prevu|j'ai quoi)\b/.test(t)){const P=TB().parseDate(t),T=TB().today();if(P.found)return ok(rdvTxt(P.date,P.date===T?"Aujourd'hui":cap1(new Date(P.date+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))));
+   const L=TB().rdvs().filter(r=>r.date>=T).slice(0,3);return ok(L.length?'À venir : '+lst(L.map(r=>r.title+' '+new Date(r.date+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+(r.heure?' à '+r.heure.replace(':',' h ').replace(' h 00',' h'):'')))+'.':"Aucun rendez-vous à venir.")}
+  if(/^(qu'est-ce qu'il|qu'est-ce que je|il reste quoi|lis|dis-moi|quoi)\b.*\b(liste|courses|acheter)\b/.test(t)){const L=TB().courses();return ok(L.length?`${pl(L.length,'article')} : ${lst(L.slice(0,12).map(x=>x.toLowerCase()))}${L.length>12?'…':''}.`:'La liste de courses est vide.')}
+  if(/^(vide|efface|remets? a zero)\s+(la\s+|ma\s+)?(liste|courses)/.test(t)){const L=TB().courses();if(!L.length)return ok('La liste de courses est déjà vide.');wait=()=>TB().run('vide la liste',true)[0]||'Liste vidée.';return {t:`Je vide la liste de courses, ${pl(L.length,'article')} ? Ça ne se rattrape pas.`,chips:['Oui','Non']}}
+  if(/\bplein ecran\b/.test(t)){$('#jv-fs')?.click();return ok(document.fullscreenElement?'Je quitte le plein écran.':'Plein écran.')}
+  if(/^(recharge|actualise|mets a jour)\b/.test(t)){setTimeout(()=>location.reload(),1500);return ok("Je recharge l'appli.")}
+  /* ouvrir une page */
+  const PAGES=[['bois',/\bbois\b/,'le bois'],['energie',/\benergie|solaire\b/,"l'énergie"],['labo',/\blabo|code\b/,'le labo'],['radar',/\bradar\b/,'le radar'],['repas',/\brepas|menus?\b/,'les repas'],['courses',/\bcourses?|liste\b/,'les courses'],['agenda',/\bagenda|calendrier|rendez-vous|planning\b/,"l'agenda"],['mail',/\bmails?|boite\b/,'la boîte mail'],['radio',/\bradio|platines?|dj\b/,'la radio'],['tv',/\btele|tv|television\b/,'la télé'],['meteo',/\bmeteo\b/,'la météo'],['bourse',/\bbourse|crypto\b/,'la bourse'],['recettes',/\brecettes$/,'les recettes'],['maison',/\bmaison\b/,'la maison'],['',/\baccueil|debut\b/,"l'accueil"]];
+  if(NAVV.test(t)||/^(accueil|agenda|labo|radar|maison|courses|mails?|bourse|recettes|repas)$/.test(t)){const p=PAGES.find(p=>p[1].test(t));if(p&&!/\brecette (de|du|des)\b/.test(t))return ok("J'ouvre "+p[2]+'.',p[0])}
+  /* le reste : ce que l'appli sait déjà faire */
+  if(/\bnotes?\b/.test(t)&&/^(ajoute|cree|ecris|nouvelle|prends)/.test(t))return ok("Il n'y a plus de notes dans l'appli. Je peux le mettre à l'agenda : écris « rendez-vous demain », puis ton texte.");
+  const quiet=/\b(rendez[- ]vous|rdv)\b/.test(t)||/^(ajoute|rajoute|achete|acheter|il (me |nous )?faut|il manque|enleve|retire|plus besoin)\b/.test(t)||/\b(liste|courses)\b/.test(t),opens=/\brecette\b/.test(t)||/\b(qu.?est.?ce qu.?on mange|on mange quoi|au menu)\b/.test(t)||/\b(parametres?|reglages?)\b/.test(t);
+  if((quiet||opens)&&TB().run){const said=TB().run(raw,quiet&&!opens);if(said.length)return {t:said[said.length-1],keep:quiet&&!opens,left:!quiet||opens}}
+  return {t:`Je n'ai pas compris « ${raw.trim().slice(0,60)} ». Essaie par exemple :`,help:1,bad:1}}
+
+ /* plusieurs ordres dans une phrase : « éteins le salon et ferme les volets » */
+ const VERB=/^(allume|eteins|ouvre|ferme|mets|met|lance|demarre|arrete|coupe|ajoute|rajoute|enleve|retire|monte|baisse|active|desactive|charge|affiche|montre|achete|regle|rendez-vous|rdv)\b/;
+ const TMP=x=>x.replace(/[“”«»]/g,'').trim();
+ function split(raw){const P=TMP(raw).split(/\s*(,(?!\d)|;|\bpuis\b|\bet\b)\s*/i),o=[P[0]];for(let i=1;i<P.length;i+=2){const sep=P[i],s=(P[i+1]||'').replace(/^(puis|et|ensuite)\s+/i,'');if(!s)continue;if(VERB.test(nz(s)))o.push(s);else o[o.length-1]+=(sep===','?', ':' et ')+s}return o.filter(x=>x.trim())}
+ function exec(raw){const t=nz(raw);
+  if(wait){const f=wait;wait=null;if(/^(oui|ok|vas-y|yes|ouais|go|confirme|d'accord)\b/.test(t))return {t:f()};if(/^(non|annule|laisse|stop|pas)\b/.test(t))return {t:"D'accord, je ne touche à rien."}}
+  else if(/^(oui|non|ok)$/.test(t))return {t:"Je t'écoute, qu'est-ce que je fais ?"};
+  const R=split(raw).slice(0,6).map(p=>{try{return one(p)}catch(e){console.error(e);return {t:"Cet ordre n'a pas marché, rien d'autre n'a changé.",bad:1}}}).filter(Boolean);
+  if(!R.length)return null;return Object.assign({},...R,{t:R.map(r=>r.t).join(' '),demo:R.some(r=>r.demo)})}
+
+ /* ---- voix (synthèse du navigateur) ---- */
+ let mute=store.get('jv-mute',false),talkT=0;
+ const talking=on=>{document.body.classList.toggle('jx-talk',on);TB().radio?.duck?.(on)};
+ function speak(t){if(mute||!('speechSynthesis' in window))return;const S=speechSynthesis;S.cancel();
+  const u=new SpeechSynthesisUtterance(t.replace(/«|»/g,'').replace(/°/g,' degrés').replace(/…/g,'')),V=S.getVoices().filter(v=>/^fr/i.test(v.lang));
+  const v=V.find(v=>/fr[-_]FR/i.test(v.lang)&&/henri|paul|thomas|nicolas|claude|antoine|guillaume|male/i.test(v.name)&&!/female/i.test(v.name))||V.find(v=>/fr[-_]FR/i.test(v.lang))||V[0];
+  u.lang='fr-FR';if(v)u.voice=v;u.pitch=.85;u.rate=1.05;u.onstart=()=>talking(true);u.onend=u.onerror=()=>{clearTimeout(talkT);talking(false)};clearTimeout(talkT);talkT=setTimeout(()=>talking(false),2500+t.length*95);S.speak(u)}
+ try{speechSynthesis.getVoices()}catch(e){}
+
+ /* ---- console ---- */
+ const X=document.createElement('div');X.className='jx';X.id='jx';X.hidden=true;
+ X.innerHTML=`<div class="jx-card" role="dialog" aria-modal="true" aria-label="Jarvis"><div class="jx-head"><div class="jx-orb" aria-hidden="true"><i></i><i></i><i></i><b></b></div><div class="jx-t"><b>JARVIS</b><small id="jx-st">À tes ordres</small></div>
+  <button type="button" class="jx-b" id="jx-mute"></button><button type="button" class="jx-b" id="jx-x" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
+  <div class="jx-log" id="jx-log" aria-live="polite"></div><div class="jx-chips" id="jx-chips"></div>
+  <form class="jx-f" id="jx-f"><input id="jx-i" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" maxlength="200" placeholder="Écris un ordre…" aria-label="Ordre pour Jarvis"><button type="submit" aria-label="Envoyer"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 5.5 19.5 12 13 18.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form></div>`;
+ document.body.appendChild(X);
+ const I=$('#jx-i'),LG=$('#jx-log');let hist=store.get('jv-hist',[]),hi=-1;
+ const chips=L=>{$('#jx-chips').innerHTML=L.map(c=>`<button type="button" data-c="${esc(c)}">${esc(c)}</button>`).join('')};
+ const mUI=()=>{const b=$('#jx-mute');b.classList.toggle('off',mute);b.setAttribute('aria-label',mute?'Remettre la voix':'Couper la voix');b.innerHTML=`<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>${mute?'<path d="M16 9.5l5 5M21 9.5l-5 5"':'<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"'} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;$('#jx-st').textContent=mute?'À tes ordres (voix coupée)':'À tes ordres'};mUI();
+ const line=(c,t,tag)=>{const d=document.createElement('div');d.className='jx-l '+c;d.textContent=t;if(tag){const s=document.createElement('small');s.textContent='Démo : maison pas encore branchée';d.appendChild(s)}LG.appendChild(d);while(LG.children.length>30)LG.firstChild.remove();LG.scrollTop=LG.scrollHeight};
+ function send(raw){raw=raw.trim();if(!raw)return;line('me',raw);hist=[raw,...hist.filter(x=>x!==raw)].slice(0,20);store.set('jv-hist',hist);hi=-1;I.value='';
+  const r=exec(raw);if(!r)return;line('jv'+(r.bad?' bad':''),r.t,r.demo);speak(r.t);window.hudPulse?.();chips(r.chips||(r.help?HELP:sug()));
+  if(r.tv){close(()=>TB().tv.open(r.tv===true?null:r.tv));return}
+  if(r.go!=null){TB().toast?.(r.t);close(()=>TB().nav(r.go));return}
+  if(r.left)TB().toast?.(r.t);
+  if(r.close)setTimeout(()=>close(),900)}
+ const sug=()=>{const h=new Date().getHours(),L=['Fais-moi le point'];L.push(lightsOn()?'Éteins tout':'Allume le salon');L.push(TB().radio?.on()?'Éteins la radio':'Mets la radio');L.push('Ajoute un panier de bois');L.push(h>=20||h<5?'Bonne nuit':h<11?'Je pars':'Je rentre');L.push('Aide');return L};
+ function open(){if(!X.hidden){I.focus();return}X.hidden=false;TB().ov?.push('jarvis');if(!LG.children.length)line('jv',"Je t'écoute. Écris ce que je dois faire.");chips(sug());LG.scrollTop=LG.scrollHeight;I.focus()}
+ function close(then){if(X.hidden){then&&then();return}if(TB().ov)TB().ov.close('jarvis',then);else{X.hidden=true;then&&then()}}
+ if(TB().ov)TB().ov.add('jarvis',()=>{X.hidden=true;I.blur()},()=>!X.hidden);
+ $('#jx-f').addEventListener('submit',e=>{e.preventDefault();send(I.value)});
+ $('#jx-chips').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)send(b.dataset.c)});
+ $('#jx-x').addEventListener('click',()=>close());X.addEventListener('click',e=>{if(e.target===X)close()});
+ $('#jx-mute').addEventListener('click',()=>{mute=!mute;store.set('jv-mute',mute);if(mute){try{speechSynthesis.cancel()}catch(e){}talking(false)}mUI()});
+ I.addEventListener('keydown',e=>{if(e.key==='ArrowUp'&&hist.length){e.preventDefault();hi=Math.min(hist.length-1,hi+1);I.value=hist[hi]}else if(e.key==='ArrowDown'){e.preventDefault();hi=Math.max(-1,hi-1);I.value=hi<0?'':hist[hi]}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!X.hidden){e.preventDefault();close()}else if((e.key==='j'||e.key==='k')&&(e.ctrlKey||e.metaKey)){e.preventDefault();open()}});
+ document.addEventListener('click',e=>{if(e.target.closest('[data-jx]')&&!document.body.classList.contains('editing')){e.preventDefault();open()}});
+ window.jarvis={exec,open};
+}
+
+/* =====================================================================
+   RÉACTEUR HOLOGRAPHIQUE de l'accueil (dessin sur canevas, 30 images/s maxi)
+   ===================================================================== */
+{let cv=null,cx=null,W=0,Hh=0,D=1,LY=[],PT=[],last=0,t0=performance.now(),talk=0,pulse=0,batt=0;
+ const TAU=Math.PI*2,CY='111,233,255',AM='255,180,84';
+ /* anneaux fixes dessinés une seule fois, puis simplement tournés */
+ function layer(R,fn){const c=document.createElement('canvas'),s=Math.ceil((R+6)*2*D);c.width=c.height=s;const g=c.getContext('2d');g.scale(D,D);g.translate(R+6,R+6);g.strokeStyle=`rgb(${CY})`;g.fillStyle=`rgb(${CY})`;fn(g,R);return {c,s:(R+6)*2}}
+ const arc=(g,r,a,b,w,o)=>{g.globalAlpha=o;g.lineWidth=w;g.beginPath();g.arc(0,0,r,a,b);g.stroke()};
+ const ticks=(g,r,n,l,every,L,o)=>{for(let i=0;i<n;i++){const big=i%every===0,a=i/n*TAU,c=Math.cos(a),s=Math.sin(a),e=big?L:l;g.globalAlpha=big?o:o*.5;g.lineWidth=big?1.8:1;g.beginPath();g.moveTo(c*r,s*r);g.lineTo(c*(r-e),s*(r-e));g.stroke()}};
+ function build(){const r=Math.min(W*.37,Hh*.46);LY=[
+   {...layer(r,(g,R)=>{arc(g,R,0,TAU,1,.35);ticks(g,R,120,5,10,11,.8)}),v:.012},
+   {...layer(r*.9,(g,R)=>{for(const [a,b] of [[.1,1.25],[1.7,2.1],[2.5,3.9],[4.3,4.6],[5,6]])arc(g,R-4,a,b,7,.42);arc(g,R-12,0,TAU,.8,.3)}),v:-.09},
+   {...layer(r*.77,(g,R)=>{arc(g,R,.4,2.6,2,.95);arc(g,R,3.5,5.7,2,.95);for(const a of [.4,2.6,3.5,5.7]){g.globalAlpha=1;g.beginPath();g.arc(Math.cos(a)*R,Math.sin(a)*R,3.2,0,TAU);g.fill()}ticks(g,R-7,60,4,5,8,.6)}),v:.2},
+   {...layer(r*.62,(g,R)=>{for(let i=0;i<24;i++)if(i%6!==5)arc(g,R-3,i/24*TAU+.03,(i+1)/24*TAU-.03,5,.55)}),v:-.14}];
+  LY.r=r;const n=230;PT=Array.from({length:n},(_,i)=>{const y=1-2*(i+.5)/n,q=Math.sqrt(1-y*y),a=i*2.39996;return [Math.cos(a)*q,y,Math.sin(a)*q]})}
+ function size(){const s=cv.parentElement;W=s.clientWidth;Hh=s.clientHeight;if(!W||!Hh)return;D=Math.min(1.75,devicePixelRatio||1);cv.width=Math.round(W*D);cv.height=Math.round(Hh*D);build()}
+ function draw(now){const t=(now-t0)/1000,al=!!H.alarm,C=al?'255,120,100':CY,X=W/2,Y=Hh/2,r=LY.r,boot=RM?1:Math.min(1,t/1.4),k=1-Math.pow(1-boot,3);
+  cx.setTransform(D,0,0,D,0,0);cx.clearRect(0,0,W,Hh);
+  talk+=((document.body.classList.contains('jx-talk')?1:0)-talk)*.2;pulse*=.93;
+  /* traits vers les quatre mesures */
+  cx.strokeStyle=`rgba(${CY},.5)`;cx.fillStyle=`rgb(${CY})`;cx.lineWidth=1;const sd=[[-1,-1,62],[1,-1,62],[-1,1,Hh-64],[1,1,Hh-64]];
+  for(const [sx,sy,y] of sd){const xe=X+sx*(W/2),xi=X+sx*(W/2-108*k),a=Math.atan2(sy,sx*1.15),px=X+Math.cos(a)*(r+5),py=Y+Math.sin(a)*(r+5);cx.beginPath();cx.moveTo(xe,y);cx.lineTo(xi,y);cx.lineTo(xi+(px-xi)*k,y+(py-y)*k);cx.stroke();cx.beginPath();cx.arc(px,py,2.4*k,0,TAU);cx.fill()}
+  /* halo */
+  const g=cx.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,`rgba(${C},${.34+talk*.2+pulse*.3})`);g.addColorStop(.45,`rgba(${C},.09)`);g.addColorStop(1,`rgba(${C},0)`);cx.globalAlpha=k;cx.fillStyle=g;cx.beginPath();cx.arc(X,Y,r,0,TAU);cx.fill();
+  LY.forEach((l,i)=>{const kk=Math.max(0,Math.min(1,k*1.6-i*.15));if(!kk)return;cx.save();cx.translate(X,Y);cx.rotate(t*l.v*(1+talk*2)+(1-kk)*2.5);cx.scale(kk,kk);cx.globalAlpha=kk;cx.drawImage(l.c,-l.s/2,-l.s/2,l.s,l.s);cx.restore()});
+  /* batterie de la maison : arc ambre si elle est basse */
+  const p=E?E.socp/100:0;batt+=(p-batt)*.06;cx.globalAlpha=k;cx.strokeStyle=`rgb(${p<.2?AM:C})`;cx.lineWidth=4;cx.lineCap='round';cx.beginPath();cx.arc(X,Y,r*.695,-Math.PI/2,-Math.PI/2+TAU*Math.max(.001,batt)*k);cx.stroke();cx.lineCap='butt';
+  /* onde : calme au repos, vive quand Jarvis parle */
+  const R0=r*.5,am=r*(.012+.075*talk+.05*pulse);cx.strokeStyle=`rgba(${C},.9)`;cx.lineWidth=1.6;cx.beginPath();for(let i=0;i<=120;i++){const a=i/120*TAU,q=R0+am*(Math.sin(a*8+t*6)*.6+Math.sin(a*13-t*9)*.4+Math.sin(a*3+t*2.4)*.5);const x=X+Math.cos(a)*q,y=Y+Math.sin(a)*q;i?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke();
+  /* globe de points */
+  const Rg=r*.4*k*(1+talk*.05*Math.sin(t*14)+pulse*.12),ca=Math.cos(t*.35),sa=Math.sin(t*.35),ct=Math.cos(.4),st=Math.sin(.4);cx.fillStyle=`rgb(${C})`;
+  for(const [x,y,z] of PT){const x1=x*ca+z*sa,z1=z*ca-x*sa,y2=y*ct-z1*st,z2=y*st+z1*ct,o=(z2+1)/2;cx.globalAlpha=(.12+o*.88)*k;const s=.7+o*1.7;cx.fillRect(X+x1*Rg-s/2,Y+y2*Rg-s/2,s,s)}
+  cx.globalAlpha=1}
+ function loop(now){requestAnimationFrame(loop);if(now-last<32||document.hidden)return;const c=document.getElementById('hc');if(!c)return;
+  if(c!==cv){cv=c;cx=c.getContext('2d');size();new ResizeObserver(size).observe(c.parentElement);t0=now}
+  if(curPg()!=='home'||!W||(RM&&last))return;last=now;draw(now)}
+ requestAnimationFrame(loop);if(RM)setInterval(()=>{if(W&&curPg()==='home')draw(performance.now()+5000)},5000);
+ window.hudPulse=()=>{pulse=1}}
 /* =====================================================================
    démarrage + rafraîchissements
    ===================================================================== */
