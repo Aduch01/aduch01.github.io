@@ -17,7 +17,7 @@ let VOICE=store.get('jvx-voice',true);
 const W=document.createElement('div');W.id='jvx';W.hidden=true;W.setAttribute('role','dialog');W.setAttribute('aria-label','Jarvis');
 W.innerHTML=`<div class="jx-grid" aria-hidden="true"></div>
 <header class="jx-top"><div class="jx-id"><b>J.A.R.V.I.S.</b><small id="jx-stat">En ligne</small></div>
- <div class="jx-tbtn"><button type="button" id="jx-brief" class="jx-b">⚡ Briefing</button><button type="button" id="jx-voice" class="jx-b" aria-pressed="true">🔊</button><button type="button" id="jx-x" class="jx-b jx-close" aria-label="Fermer">✕</button></div></header>
+ <div class="jx-tbtn"><button type="button" class="jx-b jx-wake" data-wake aria-pressed="false">Mains libres</button><button type="button" id="jx-brief" class="jx-b">⚡ Briefing</button><button type="button" id="jx-voice" class="jx-b" aria-pressed="true">🔊</button><button type="button" id="jx-x" class="jx-b jx-close" aria-label="Fermer">✕</button></div></header>
 <div class="jx-main">
  <aside class="jx-side">
   <div class="jx-reactor" id="jx-reactor" aria-hidden="true"><svg viewBox="0 0 200 200"><defs><radialGradient id="jx-g"><stop offset="0" stop-color="#eafeff"/><stop offset=".3" stop-color="#7af4ff"/><stop offset=".65" stop-color="#1a9fd8" stop-opacity=".55"/><stop offset="1" stop-color="#0a3a6e" stop-opacity="0"/></radialGradient></defs>
@@ -30,14 +30,14 @@ W.innerHTML=`<div class="jx-grid" aria-hidden="true"></div>
  </aside>
  <section class="jx-chat"><div class="jx-log" id="jx-log" aria-live="polite"></div>
   <div class="jx-chips" id="jx-chips"></div>
-  <form class="jx-in" id="jx-form" autocomplete="off"><span class="jx-prompt">›</span><input id="jx-q" type="text" placeholder="Demande-moi quelque chose…" maxlength="160" enterkeyhint="send"><button type="submit" class="jx-send" aria-label="Envoyer">➤</button></form>
+  <form class="jx-in" id="jx-form" autocomplete="off"><span class="jx-prompt">›</span><input id="jx-q" type="text" placeholder="Demande-moi quelque chose…" maxlength="160" enterkeyhint="send"><button type="button" class="jx-mic" data-mic aria-label="Parler à Jarvis"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3M8.500 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="submit" class="jx-send" aria-label="Envoyer">➤</button></form>
  </section>
 </div>`;
 document.body.appendChild(W);
 const LOG=$('#jx-log');
 
-function openJ(brief){if(!W.hidden)return;W.hidden=false;TB().ovOpen&&TB().ovOpen();document.body.classList.add('jx-open');renderAlerts();renderChips();
- const today=isoD(0);if(brief||store.get('jvx-last','')!==today){store.set('jvx-last',today);briefing()}else if(!LOG.children.length)reply(greet()+' Que puis-je faire pour toi ?');
+function openJ(brief,quiet){if(!W.hidden)return;W.hidden=false;TB().ovOpen&&TB().ovOpen();document.body.classList.add('jx-open');renderAlerts();renderChips();
+ const today=isoD(0);if(quiet){}else if(brief||store.get('jvx-last','')!==today){store.set('jvx-last',today);briefing()}else if(!LOG.children.length)reply(greet()+' Que puis-je faire pour toi ?');
  setTimeout(()=>{if(matchMedia('(pointer:fine)').matches)$('#jx-q').focus()},350)}
 function closeJ(){if(W.hidden)return;try{speechSynthesis.cancel()}catch(e){}document.body.classList.remove('jx-talk');if(TB().ovClose)TB().ovClose();else W.hidden=true}
 new MutationObserver(()=>{document.body.classList.toggle('jx-open',!W.hidden);if(W.hidden)try{speechSynthesis.cancel()}catch(e){}}).observe(W,{attributes:true,attributeFilter:['hidden']});
@@ -52,9 +52,9 @@ document.addEventListener('click',e=>{if(!e.target.closest?.('[data-jx]')||docum
 /* ---------------- dialogue ---------------- */
 function line(who,html,cls=''){const d=document.createElement('div');d.className='jx-l '+who+' '+cls;d.innerHTML=html;LOG.appendChild(d);while(LOG.children.length>60)LOG.firstChild.remove();LOG.scrollTop=LOG.scrollHeight;return d}
 let speakT;
-function speak(t){if(!VOICE||W.hidden)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[•·›]/g,',').replace(/\s+/g,' '));u.lang='fr-FR';u.rate=1.04;u.pitch=.92;
+function speak(t){if(!VOICE||W.hidden||!window.speechSynthesis){setTimeout(()=>document.dispatchEvent(new Event('jv-spoken')),900);return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[•·›]/g,',').replace(/\s+/g,' '));u.lang='fr-FR';u.rate=1.04;u.pitch=.92;
  const vs=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang));const v=vs.find(v=>/thomas|paul|henri|nicolas|male|homme|daniel/i.test(v.name))||vs.find(v=>/google/i.test(v.name))||vs[0];if(v)u.voice=v;
- const R=$('#jx-reactor'),tk=on=>{R.classList.toggle('talk',on);document.body.classList.toggle('jx-talk',on);window.tableau?.radio.duck(on)};clearTimeout(speak.t);speak.t=setTimeout(()=>tk(false),2500+t.length*95);u.onstart=()=>tk(true);u.onend=u.onerror=()=>{clearTimeout(speak.t);tk(false)};speechSynthesis.speak(u)}catch(e){}}
+ const R=$('#jx-reactor'),tk=on=>{R.classList.toggle('talk',on);if(on===document.body.classList.contains('jx-talk'))return;document.body.classList.toggle('jx-talk',on);window.tableau?.radio.duck(on);if(!on)document.dispatchEvent(new Event('jv-spoken'))};clearTimeout(speak.t);speak.t=setTimeout(()=>tk(false),2500+t.length*95);u.onstart=()=>tk(true);u.onend=u.onerror=()=>{clearTimeout(speak.t);tk(false)};speechSynthesis.speak(u)}catch(e){}}
 /* réponse de Jarvis : texte qui s'écrit, réacteur qui pulse, voix */
 function reply(text,opts={}){const d=line('jx-a','<span class="jx-tag">JARVIS</span><div class="jx-txt"></div>'+(opts.acts?`<div class="jx-acts">${opts.acts.map((a,i)=>`<button type="button" class="jx-act" data-ai="${i}">${esc(a[0])}</button>`).join('')}</div>`:''));
  const T=d.querySelector('.jx-txt'),R=$('#jx-reactor');R.classList.add('think');const parts=Array.isArray(text)?text:[text];
@@ -99,7 +99,7 @@ function think(t,raw){let m;
  if(/^(briefing|resume|recap|quoi de neuf|point du jour|rapport|fais (le|un) point)/.test(t)){briefing(true);return {t:null,skip:1}}
  if(/^(salut|bonjour|bonsoir|hello|yo+|coucou|hey)\b/.test(t))return {t:greet()+' Tous les systèmes sont opérationnels. Que puis-je faire pour toi ?'};
  if(/^(merci|super|parfait|top|genial)/.test(t))return {t:'À ton service, '+NAME+'.'};
- if(/(qui es[- ]tu|t'es qui|tu es qui|que sais[- ]tu faire|aide|help|tu sers a quoi)/.test(t))return {t:['Je suis J.A.R.V.I.S., l\'assistant du Tableau. Je tourne ici, sur l\'appareil : rien ne part sur internet.','Je connais la météo, l\'agenda, les repas, les courses, la maison, l\'énergie et le bois. Je peux allumer ou éteindre, ouvrir les volets, lancer une scène, poser un minuteur, calculer et convertir des unités d\'atelier (couples, pressions, longueurs).']};
+ if(/(qui es[- ]tu|t'es qui|tu es qui|que sais[- ]tu faire|aide|help|tu sers a quoi)/.test(t))return {t:['Je suis J.A.R.V.I.S., l\'assistant du Tableau. Je tourne ici, sur l\'appareil : tes données restent ici. Quand tu me parles, c\'est le navigateur qui transforme ta voix en texte, par Internet.','Je connais la météo, l\'agenda, les repas, les courses, la maison, l\'énergie et le bois. Je peux allumer ou éteindre, ouvrir les volets, lancer une scène, poser un minuteur, calculer et convertir des unités d\'atelier (couples, pressions, longueurs).']};
  if(/\b(quelle heure|l'heure)\b/.test(t))return {t:'Il est '+hm(new Date()).replace(':',' h ')+'.'};
  if(/\b(quel jour|quelle date|on est le combien)\b/.test(t))return {t:'Nous sommes '+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.'};
  /* minuteurs */
@@ -225,3 +225,6 @@ function briefing(){const w=TB().wx&&TB().wx(),J=JV(),B=BO(),out=[greet()+' Voic
  if(B){const st=B.stock(),a7=B.a7();out.push(`🪵 Bois : ${fr1(st)} stères${a7>0?', environ '+Math.round(st/a7)+' jours':''}.`)}
  const A=alerts().filter(a=>a.lv==='warn');if(A.length)out.push('⚠️ '+A.map(a=>a.t).join(' '));
  reply(out)}
+
+/* accès pour la voix (voice.js) */
+window.jarvisUI={open:q=>openJ(false,q),close:closeJ,ask,say:t=>reply(esc(t))};

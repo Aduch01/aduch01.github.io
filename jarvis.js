@@ -1,6 +1,6 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=87';
+import {PLACE} from './config.js?v=88';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -268,7 +268,7 @@ function renderCore(){renderEnCard();const el=$('#jv-core-in');if(!el||!E)return
  const msg=H.alarm?'Alarme activée · maison sous surveillance':E.pv>0.05?'Le soleil produit '+kW(E.pv)+' en ce moment':'Tous les systèmes sont opérationnels';
  if(!el.firstChild){el.innerHTML=`<div class="core"><div class="hc-stage"><canvas id="hc" aria-hidden="true"></canvas><button type="button" class="hc-hit" data-jx aria-label="Donner un ordre à Jarvis"></button>
    <a class="hc-r a" href="#energie"><small>Solaire</small><b id="co-pv"></b></a><a class="hc-r b" href="#energie"><small>Batterie</small><b id="co-bat"></b></a><a class="hc-r c" href="#maison"><small>Lumières</small><b id="co-li"></b></a><a class="hc-r d" href="#maison"><small>Intérieur</small><b id="co-t"></b></a></div>
-   <div class="hc-n"><b>JARVIS</b><div class="co-msg" id="co-msg"></div></div><button type="button" class="co-ask" data-jx><span>Donne un ordre à Jarvis…</span><i aria-hidden="true">➤</i></button></div>`}
+   <div class="hc-n"><b>JARVIS</b><div class="co-msg" id="co-msg"></div></div><div class="co-row"><button type="button" class="co-ask" data-jx><span>Donne un ordre à Jarvis…</span></button><button type="button" class="co-mic" data-mic aria-label="Parler à Jarvis"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3M8.500 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></div>`}
  $('#co-msg').textContent=msg;$('#co-pv').textContent=kW(E.pv);$('#co-bat').textContent=p+' %';$('#co-li').textContent=n+' / '+allDev().filter(d=>d.k==='light').length;$('#co-t').textContent=f1(a)+'°';
  el.querySelector('.core').classList.toggle('alarm',!!H.alarm)}
 
