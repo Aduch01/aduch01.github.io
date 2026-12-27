@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const UI=()=>window.jarvisUI,AND=/Android/i.test(navigator.userAgent);
 const get=()=>{try{return localStorage.getItem('jv-wake')==='1'}catch(e){return false}},put=v=>{try{localStorage.setItem('jv-wake',v?'1':'0')}catch(e){}};
-let rec=null,on=false,byVoice=false,ducked=false,wake=get(),w=null,wOn=false,fails=0,wAt=0,spokeAt=0,blocked=false,wT=0;
+let setup=false,rec=null,on=false,byVoice=false,ducked=false,wake=get(),w=null,wOn=false,fails=0,wAt=0,spokeAt=0,blocked=false,wT=0;
 const speaking=()=>document.body.classList.contains('jx-talk')||(window.speechSynthesis&&speechSynthesis.speaking);
 const stat=t=>{const s=$('#jx-stat');if(s)s.textContent=t||(wake?'En ligne · dis « Jarvis »':'En ligne')};
 const NOSR="Ce navigateur ne sait pas écouter la voix (c'est le cas de Firefox). Ouvre l'appli avec Chrome. Tu peux toujours m'écrire.";
@@ -34,7 +34,7 @@ function later(ms){clearTimeout(wT);if(wake)wT=setTimeout(wakeOn,ms)}
 function wakeOff(){clearTimeout(wT);const x=w;w=null;wOn=false;if(x){x.onend=x.onresult=x.onerror=null;try{x.abort()}catch(e){}}}
 function wakeOn(){if(!SR||!wake||wOn||on||document.hidden||blocked)return;if(speaking()||Date.now()-spokeAt<700){later(600);return}
  const x=w=new SR();x.lang='fr-FR';x.continuous=!AND;x.interimResults=true;x.maxAlternatives=3;
- x.onstart=()=>{wOn=true;wAt=Date.now()};
+ x.onstart=()=>{wOn=true;wAt=Date.now();if(setup){setup=false;UI().say("C'est prêt. Dis « Jarvis », puis ton ordre. Par exemple : Jarvis, allume le salon.")}};
  x.onresult=e=>{if(speaking()||Date.now()-spokeAt<700)return;
   for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(!r.isFinal)continue;let hit=null;for(let a=0;a<r.length&&!hit;a++){const t=r[a].transcript,m=t.match(NAME);if(m)hit=t.slice(m.index+m[0].length).replace(/^[\s,.!?]+/,'').trim();if(m&&!hit)hit=' '}
    if(!hit)continue;wakeOff();navigator.vibrate?.(20);UI().open(true);if(hit.trim().length>1){byVoice=true;UI().ask(hit);later(1500)}else listen();return}};
@@ -54,4 +54,8 @@ document.addEventListener('jv-spoken',()=>{spokeAt=Date.now();if(byVoice&&window
 new MutationObserver(()=>{if($('#jvx').hidden&&on){try{rec.abort()}catch(e){}}}).observe($('#jvx'),{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){wakeOff();if(on)try{rec.abort()}catch(e){}}else later(600)});
 window.jarvisVoice={listen,setWake,get wake(){return wake}};
-ui();later(2000);
+ui();
+/* lien de mise en route (?voix) : active les mains libres sur cet appareil, il ne reste qu'à autoriser le micro */
+if(/[?&]voix\b/.test(location.search)){history.replaceState(history.state,'',location.pathname+location.hash);
+ setTimeout(()=>{UI().open(true);if(!SR){UI().say(NOSR);return}setup=true;stat('Touche « Autoriser » pour le micro');setWake(true);stat('Touche « Autoriser » pour le micro')},2500)}
+else later(2000);
