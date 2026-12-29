@@ -1,6 +1,6 @@
-/* Le Tableau v92 — la voix de Jarvis : bouton micro, et mains libres « Jarvis, … » (ou « Ok Duch, … »).
+/* Le Tableau v94 — la voix de Jarvis : bouton micro, et mains libres « Jarvis, … » (ou « Ok Duch, … »).
    L'écoute est faite par le navigateur (Chrome, Edge, Safari) ou, sinon, par l'appli elle-même (ecoute.js, pour Firefox). */
-import {Ecoute} from './ecoute.js?v=93';
+import {Ecoute,microNom} from './ecoute.js?v=94';
 const $=s=>document.querySelector(s);
 const NATIF=window.SpeechRecognition||window.webkitSpeechRecognition,MAISON=window.WebAssembly&&navigator.mediaDevices?Ecoute:null;
 const FF=/Firefox/i.test(navigator.userAgent);
@@ -10,16 +10,16 @@ const REFUS=/^(service-not-allowed|language-not-supported)$/;
 function maison(err){if(LOCAL||!MAISON||!REFUS.test(err))return false;LOCAL=true;SR=MAISON;return true}
 const UI=()=>window.jarvisUI,AND=/Android/i.test(navigator.userAgent);
 const get=()=>{try{return localStorage.getItem('jv-wake')==='1'}catch(e){return false}},put=v=>{try{localStorage.setItem('jv-wake',v?'1':'0')}catch(e){}};
-let setup=false,rec=null,on=false,byVoice=false,ducked=false,wake=get(),w=null,wOn=false,fails=0,wAt=0,spokeAt=0,blocked=false,wT=0;
+let setup=false,voulu=false,averti=false,rec=null,on=false,byVoice=false,ducked=false,wake=get(),w=null,wOn=false,fails=0,wAt=0,spokeAt=0,blocked=false,wT=0;
 const speaking=()=>document.body.classList.contains('jx-talk')||(window.speechSynthesis&&speechSynthesis.speaking);
 const stat=t=>{const s=$('#jx-stat');if(s)s.textContent=t||(wake?'En ligne · dis « Jarvis »':'En ligne')};
 const NOSR="Ce navigateur est trop ancien pour écouter la voix. Mets-le à jour. Tu peux toujours m'écrire.";
 const ERR={'not-allowed':FF?"Firefox bloque le micro. Clique sur l'icône de micro barré, à gauche de l'adresse, enlève le blocage avec la petite croix, puis recharge la page et choisis Autoriser.":"Le micro est bloqué. Touche l'icône à gauche de l'adresse, puis Autorisations, puis autorise le micro.",'service-not-allowed':"L'écoute est bloquée sur cet appareil. Autorise le micro pour ce site.",'audio-capture':'Je ne trouve pas de micro sur cet appareil.','network':"L'écoute a besoin d'Internet, et je n'ai pas de connexion."};
 ERR.windows="Firefox a l'autorisation, mais Windows ne lui donne pas le micro. Ouvre Paramètres, Confidentialité et sécurité, Microphone, et active l'accès au micro, puis Firefox dans la liste. Ferme aussi les autres applis qui utilisent le micro.";
-ERR.muet="Le micro est ouvert, mais il n'envoie aucun son. Regarde s'il est coupé (touche micro du clavier), ou si Firefox utilise le bon micro.";
+const MUET=()=>"Le micro est ouvert, mais il ne m'envoie aucun son. Regarde s'il est coupé (touche micro du clavier)"+(microNom()?', ou si ce n\'est pas le bon : là, j\'utilise « '+microNom()+' ».':", ou si Firefox utilise un autre micro.");
 ERR.pause="Firefox a mis le son en pause. Clique une fois dans la page, puis réessaie.";
 ERR['audio-capture']="Je ne trouve pas de micro. Branche-le, ou active-le dans Windows : Paramètres, Confidentialité et sécurité, Microphone.";
-const quoi=e=>ERR[e]||(/^panne/.test(e)?"L'écoute a planté. "+e:'');
+const quoi=e=>e==='muet'?MUET():ERR[e]||(/^panne/.test(e)?"L'écoute a planté. "+e:'');
 function ui(){document.body.classList.toggle('jx-listen',on);document.querySelectorAll('[data-mic]').forEach(b=>{b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?"Arrêter l'écoute":'Parler à Jarvis')});
  document.querySelectorAll('[data-wake]').forEach(b=>{b.classList.toggle('on',wake);b.setAttribute('aria-pressed',wake)});stat(on?"Je t'écoute…":'')}
 function duck(v){if(v===ducked)return;ducked=v;try{window.tableau.radio.duck(v)}catch(e){}}
@@ -50,11 +50,14 @@ function wakeOn(){if(!SR||!wake||wOn||on||document.hidden||blocked)return;if(spe
  x.onresult=e=>{if(speaking()||Date.now()-spokeAt<700)return;
   for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(!r.isFinal)continue;let hit=null;for(let a=0;a<r.length&&!hit;a++){const t=r[a].transcript,m=t.match(NAME);if(m)hit=t.slice(m.index+m[0].length).replace(/^[\s,.!?]+/,'').trim();if(m&&!hit)hit=' '}
    if(!hit)continue;wakeOff();navigator.vibrate?.(20);UI().open(true);if(hit.trim().length>1){byVoice=true;UI().ask(hit);later(1500)}else listen();return}};
- x.onerror=e=>{if(maison(e.error))return;if(LOCAL&&!/not-allowed|audio-capture/.test(e.error)&&quoi(e.error)){setWake(false);UI()?.open(true);UI()?.say(quoi(e.error));return}
+ x.onerror=e=>{if(maison(e.error))return;
+  /* simple avertissement : l'écoute continue */
+  if(e.doux){heardAt=Date.now();stat(e.error==='pause'?'Clique une fois dans la page pour réveiller le micro':"Je n'entends rien pour l'instant");if(voulu&&!averti){averti=true;UI()?.open(true);UI()?.say(quoi(e.error)+(e.error==='muet'?" Je continue d'écouter.":''))}return}
+  if(LOCAL&&!/not-allowed|audio-capture/.test(e.error)&&quoi(e.error)){setWake(false);UI()?.open(true);UI()?.say(quoi(e.error));return}
   if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){blocked=true;if(wAt)return;setWake(false);UI()?.open(true);UI()?.say(ERR[e.error])}};
  x.onend=()=>{if(w!==x)return;w=null;wOn=false;fails=Date.now()-wAt<1500?fails+1:0;later(Math.min(20000,300*2**Math.min(fails,6)))};
  try{x.start()}catch(e){w=null;later(3000)}}
-function setWake(v){wake=v;put(v);blocked=false;wAt=0;fails=0;if(v)wakeOn();else wakeOff();ui()}
+function setWake(v){wake=v;voulu=v;averti=false;put(v);blocked=false;wAt=0;fails=0;if(v)wakeOn();else wakeOff();ui()}
 function toggleWake(){if(!SR){UI().open(true);UI().say(NOSR);return}setWake(!wake);UI().open(true);UI().say(wake?"Mains libres activé. Dis « Jarvis », puis ton ordre. L'écran doit rester allumé sur l'appli.":'Mains libres coupé. Le bouton micro reste là.')}
 
 document.addEventListener('click',e=>{if(document.body.classList.contains('editing'))return;

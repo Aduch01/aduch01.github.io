@@ -1,4 +1,4 @@
-/* Le Tableau v92 — écoute de la voix dans l'appli, pour les navigateurs qui n'en ont pas (Firefox).
+/* Le Tableau v94 — écoute de la voix dans l'appli, pour les navigateurs qui n'en ont pas (Firefox).
    Même mode d'emploi que SpeechRecognition. Tout se passe sur l'appareil : le son ne part jamais sur Internet. */
 const RATE=16000,BASE=new URL('lib/ecoute/',document.baseURI).href;
 const say=(t,p)=>document.dispatchEvent(new CustomEvent('jv-ear',{detail:{t,p}}));
@@ -49,19 +49,24 @@ async function mic(){clearTimeout(closeT);if(stream&&stream.getAudioTracks()[0]?
  src.connect(lp).connect(node).connect(mute).connect(ctx.destination)}
 function release(){clearTimeout(closeT);closeT=setTimeout(()=>{if(users.size)return;stream?.getTracks().forEach(t=>t.stop());stream=null;try{src?.disconnect();node?.disconnect()}catch(e){}},20000)}
 
+export const microNom=()=>stream?.getAudioTracks()[0]?.label||'';
 export class Ecoute{
  constructor(){this.continuous=false;this.local=true;this._dead=false}
  start(){(async()=>{try{await mic();await load()}catch(e){if(!this._dead){this.onerror?.({error:e.message})}this._end();return}
    if(this._dead){release();return}this._pre=[];this._buf=null;this._floor=.004;this._quiet=0;this._loud=0;this._len=0;this._wait=0;users.add(this);this.onstart?.();this._watch()})()}
- _watch(){frames=0;peak=0;clearTimeout(this._w);this._w=setTimeout(()=>{if(this._dead)return;if(!frames){ctx.resume().catch(()=>{});this._fail('pause')}else if(peak<1e-5)this._fail('muet')},5000)}
+ /* beaucoup de micros coupent complètement le son entre deux phrases : en mains libres on prévient, mais on n'arrête jamais d'écouter */
+ _watch(){frames=0;peak=0;clearTimeout(this._w);let n=0;const tour=()=>{if(this._dead||peak>1e-5)return;n++;
+   if(!frames){ctx.resume().catch(()=>{});if(n===2){if(!this.continuous){this._fail('pause');return}this.onerror?.({error:'pause',doux:true});document.addEventListener('pointerdown',()=>ctx.resume().catch(()=>{}),{once:true})}}
+   else if(this.continuous&&n===4)this.onerror?.({error:'muet',doux:true});
+   this._w=setTimeout(tour,5000)};this._w=setTimeout(tour,5000)}
  _fail(k){this.onerror?.({error:k});this._end()}
  stop(){if(this._buf)this._cut();else this.abort()}
  abort(){if(this._dead)return;this._end()}
  _end(){if(this._dead)return;this._dead=true;clearTimeout(this._w);users.delete(this);release();setTimeout(()=>this.onend?.(),0)}
  /* détection de parole : on n'analyse que quand quelqu'un parle, donc presque rien en silence */
- _feed(c){if(this._dead||this._busy&&!this.continuous)return;let s=0;for(let i=0;i<c.length;i++)s+=c[i]*c[i];const v=Math.sqrt(s/c.length),dt=c.length/RATE;document.dispatchEvent(new CustomEvent('jv-level',{detail:Math.min(5,Math.max(0,Math.round(Math.log2(v/.003))))}));const on=v>Math.max(.007,this._floor*2.8);
+ _feed(c){if(this._dead||this._busy&&!this.continuous)return;let s=0;for(let i=0;i<c.length;i++)s+=c[i]*c[i];const v=Math.sqrt(s/c.length),dt=c.length/RATE;document.dispatchEvent(new CustomEvent('jv-level',{detail:Math.min(5,Math.max(0,Math.round(Math.log2(v/.0015))))}));const on=v>Math.max(.0035,this._floor*2.8);
   if(!this._buf){this._floor+=(v-this._floor)*(v<this._floor?.3:.02);this._pre.push(c);if(this._pre.length>6)this._pre.shift();this._wait+=dt;this._loud=on?this._loud+dt:0;
-   if(this._loud>=.08){this._buf=this._pre;this._pre=[];this._quiet=0;this._len=0}else if(!this.continuous&&this._wait>8)this._end();return}
+   if(this._loud>=.08){this._buf=this._pre;this._pre=[];this._quiet=0;this._len=0}else if(!this.continuous&&this._wait>8){if(peak<1e-5)this._fail('muet');else this._end()}return}
   this._buf.push(c);this._len+=dt;this._quiet=on?0:this._quiet+dt;if(this._quiet>.95||this._len>12)this._cut()}
  _cut(){const B=this._buf;this._buf=null;this._loud=0;this._wait=0;const n=B.reduce((a,x)=>a+x.length,0),f=new Float32Array(n);let i=0;for(const x of B){f.set(x,i);i+=x.length}
   if(this._len-this._quiet<.2&&this.continuous)return;this._busy=true;if(!this.continuous)say('Je réfléchis…');

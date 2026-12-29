@@ -2,8 +2,9 @@
    Il comprend des phrases simples, répond avec les vraies données de l'app (météo, agenda, repas, courses,
    maison, énergie, bois), fait un briefing, surveille et prévient tout seul, et peut agir (lumières, volets,
    alarme, scènes, minuteurs, calculs, conversions d'atelier). Rien n'est envoyé sur internet. */
-import {cerveau,maVoix,voixSuivante} from './cerveau.js?v=93';
-import {globe} from './globe.js?v=93';
+import {cerveau,maVoix,voixSuivante} from './cerveau.js?v=94';
+import {globe} from './globe.js?v=94';
+import {noyau} from './noyau.js?v=94';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’`]/g,"'").replace(/\s+/g,' ').trim();
@@ -35,7 +36,7 @@ W.innerHTML=`<div class="jx-grid" aria-hidden="true"></div>
 </div>`;
 document.body.appendChild(W);
 const LOG=$('#jx-log');
-globe($('#jx-globe'),{visible:()=>!W.hidden,alarme:()=>JV()?.H.alarm});
+{const c=$('#jx-globe'),o={visible:()=>!W.hidden,alarme:()=>JV()?.H.alarm};noyau(c,o)||globe(c,o)}
 
 function openJ(brief,quiet){if(!W.hidden)return;W.hidden=false;TB().ovOpen&&TB().ovOpen();document.body.classList.add('jx-open');renderAlerts();renderChips();
  const today=isoD(0);if(quiet){}else if(brief||store.get('jvx-last','')!==today){store.set('jvx-last',today);briefing()}else if(!LOG.children.length)reply(greet()+' Que puis-je faire pour toi ?');

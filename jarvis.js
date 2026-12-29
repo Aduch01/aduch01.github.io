@@ -1,7 +1,8 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=93';
-import {globe,onde} from './globe.js?v=93';
+import {PLACE} from './config.js?v=94';
+import {globe,onde} from './globe.js?v=94';
+import {noyau} from './noyau.js?v=94';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -71,9 +72,9 @@ function renderPlan(){const W=400,Hh=304;
    ${lit?`<rect x="${r.x+3}" y="${r.y+3}" width="${r.w-6}" height="${r.h-6}" rx="${ext?14:10}" class="mz-glow"/>`:''}
    <rect x="${r.x+3}" y="${r.y+3}" width="${r.w-6}" height="${r.h-6}" rx="${ext?14:10}" class="mz-edge"/>
    ${sh?`<rect x="${r.x+14}" y="${r.y+7}" width="${(r.w-28)}" height="4" rx="2" class="mz-sh"/><rect x="${r.x+14}" y="${r.y+7}" width="${(r.w-28)*sh.pos/100}" height="4" rx="2" class="mz-shv"/>`:''}
-   <text x="${r.x+14}" y="${r.y+(ext?27:32)}" class="mz-n">${esc(r.n)}</text>
+   <text x="${r.x+14}" y="${r.y+(ext?27:32)}" class="mz-n" style="font-size:${Math.min(16,(r.w-26)/(r.n.length*.47)).toFixed(1)}px">${esc(r.n)}</text>
    ${r.t!=null?`<text x="${r.x+14}" y="${r.y+52}" class="mz-t">${f1(r.t)}°</text>`:''}
-   ${r.dev.filter(d=>d.k==='light').map((d,i)=>`<circle cx="${r.x+r.w-18-i*16}" cy="${r.y+(ext?21:24)}" r="5" class="mz-dot${d.on?' on':''}"/>`).join('')}
+   ${r.dev.filter(d=>d.k==='light').map((d,i)=>`<circle cx="${r.x+r.w-18-i*16}" cy="${ext?r.y+21:r.w<110?r.y+r.h-20:r.y+24}" r="5" class="mz-dot${d.on?' on':''}"/>`).join('')}
   </g>`}).join('');
  $('#mz-plan').innerHTML=`<svg class="mz-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Plan de la maison"><defs><pattern id="mz-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="rgba(94,240,255,.07)"/></pattern><radialGradient id="mz-lg" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#ffd36e" stop-opacity=".95"/><stop offset="1" stop-color="#ff9f0a" stop-opacity=".25"/></radialGradient></defs><rect width="${W}" height="${Hh}" fill="url(#mz-grid)"/>${rooms}<line class="mz-scan" x1="0" x2="${W}" y1="0" y2="0"/></svg>`;
  const n=lightsOn();$('#mz-sum').textContent=n?n+' lumière'+(n>1?'s':'')+' allumée'+(n>1?'s':''):'Tout est éteint'}
@@ -143,12 +144,8 @@ function simDay(){const now=new Date(),hn=now.getHours()+now.getMinutes()/60+now
 let E=null;
 function kW(n){return Math.abs(n)<1?f0(Math.abs(n)*1000)+' W':f1(Math.abs(n))+' kW'}
 function renderFlow(){const e=E,act=(v,min=.03)=>Math.abs(v)>min;
- const node=(x,y,lbl,val,cls,icon)=>`<g class="fl-n ${cls}" transform="translate(${x} ${y})"><circle r="34" class="fl-c"/><circle r="34" class="fl-r"/><g transform="translate(-12 -22) scale(1)">${icon}</g><text y="14" class="fl-v">${val}</text><text y="54" class="fl-l">${lbl}</text></g>`;
+ const node=(x,y,lbl,val,cls,icon)=>`<g class="fl-n ${cls}" transform="translate(${x} ${y})"><circle r="34" class="fl-c"/><circle r="34" class="fl-r"/><image href="lib/ic3/${icon}.webp" x="-30" y="-50" width="60" height="60"/><text y="22" class="fl-v">${val}</text><text y="54" class="fl-l">${lbl}</text></g>`;
  const line=(x1,y1,x2,y2,on,rev,cls,p)=>`<path d="M${x1} ${y1}L${x2} ${y2}" class="fl-p"/>${on?`<path d="M${x1} ${y1}L${x2} ${y2}" class="fl-a ${cls}${rev?' rev':''}" style="--sp:${(2.4-clamp(p/3,0,1.6)).toFixed(2)}s;stroke-width:${(2+clamp(p,0,4)).toFixed(1)}"/>`:''}`;
- const sun='<circle cx="12" cy="10" r="5" fill="#ffd23f"/><path d="M12 1v3M12 16v3M3 10h3M18 10h3M5.5 3.5l2 2M16.5 14.5l2 2M5.5 16.5l2-2M16.5 5.5l2-2" stroke="#ffd23f" stroke-width="1.8" stroke-linecap="round"/>';
- const house='<path d="M12 2 2 10h3v9h14v-9h3z" fill="none" stroke="#5ef0ff" stroke-width="2" stroke-linejoin="round"/>';
- const bat=`<rect x="4" y="3" width="16" height="17" rx="3" fill="none" stroke="#30d158" stroke-width="2"/><rect x="9" y="0" width="6" height="3" rx="1" fill="#30d158"/><rect x="7" y="${6+11*(1-e.socp/100)}" width="10" height="${11*e.socp/100}" rx="1.5" fill="#30d158"/>`;
- const grid='<path d="M12 1 6 21M12 1l6 20M8 8h8M7 13h10M5 19h14" fill="none" stroke="#bf9bff" stroke-width="1.8" stroke-linecap="round"/>';
  const C=[180,130];
  $('#en-flow').innerHTML=`<svg class="fl-svg" viewBox="0 0 360 270" role="img" aria-label="Flux d'énergie">
   ${line(70,60,C[0],C[1],act(e.pv),false,'sun',e.pv)}
@@ -156,8 +153,8 @@ function renderFlow(){const e=E,act=(v,min=.03)=>Math.abs(v)>min;
   ${line(70,205,C[0],C[1],act(e.bat),e.bat>0,'bat',Math.abs(e.bat))}
   ${line(290,205,C[0],C[1],act(e.grid),e.grid<0,'grid',Math.abs(e.grid))}
   <circle cx="${C[0]}" cy="${C[1]}" r="9" class="fl-hub"/><circle cx="${C[0]}" cy="${C[1]}" r="18" class="fl-hub2"/>
-  ${node(70,60,'Solaire',kW(e.pv),'sun',sun)}${node(290,60,'Maison',kW(e.load),'home',house)}
-  ${node(70,205,e.bat>0.03?'Charge':e.bat<-0.03?'Décharge':'Batterie',kW(e.bat),'bat',bat)}${node(290,205,e.grid>0.03?'Achat réseau':e.grid<-0.03?'Revente':'Réseau',kW(e.grid),'grid',grid)}
+  ${node(70,60,'Solaire',kW(e.pv),'sun','w_soleil')}${node(290,60,'Maison',kW(e.load),'home','maison')}
+  ${node(70,205,e.bat>0.03?'Charge':e.bat<-0.03?'Décharge':'Batterie',kW(e.bat),'bat','batterie')}${node(290,205,e.grid>0.03?'Achat réseau':e.grid<-0.03?'Revente':'Réseau',kW(e.grid),'grid','prise')}
  </svg>`;
  $('#en-now').textContent=e.pv>0.05?(e.grid<-0.03?'Tu revends du courant':e.bat>0.03?'Le soleil recharge la batterie':'Le soleil alimente la maison'):(e.bat<-0.03?'La maison tourne sur batterie':'Nuit : courant du réseau')}
 function renderBatt(){const e=E,p=e.socp,L=2*Math.PI*78,col=p>50?'#30d158':p>20?'#ffb020':'#ff3b5c';
@@ -252,14 +249,14 @@ $('#ap-grid')?.addEventListener('click',e=>{const a=e.target.closest('[data-apa]
    ===================================================================== */
 function renderEnCard(){const B=$('#h-en');if(!B||!E)return;const e=E,p=Math.round(e.socp),col=p>50?'#30d158':p>20?'#ffb020':'#ff3b5c',L=2*Math.PI*30;
  const ln=(x1,y1,x2,y2,on,rev,c,pw)=>`<path d="M${x1} ${y1}L${x2} ${y2}" class="fl-p"/>${on?`<path d="M${x1} ${y1}L${x2} ${y2}" class="fl-a ${c}${rev?' rev':''}" style="--sp:${(2.2-clamp(pw/3,0,1.4)).toFixed(2)}s;stroke-width:${(2+clamp(pw,0,3)).toFixed(1)}"/>`:''}`;
- const nd=(x,y,c,ic,v,l)=>`<g transform="translate(${x} ${y})"><circle r="22" class="fl-c"/><circle r="22" fill="none" stroke="${c}" stroke-width="2"/><text y="-3" text-anchor="middle" font-size="15">${ic}</text><text y="12" class="hen-v">${v}</text><text y="36" class="hen-l">${l}</text></g>`;
+ const nd=(x,y,c,ic,v,l,g='')=>`<g transform="translate(${x} ${y})"><circle r="24" class="fl-c"/>${g||`<circle r="24" fill="none" stroke="${c}" stroke-width="2.4"/>`}<image href="lib/ic3/${ic}.webp" x="-22" y="-37" width="44" height="44"/><text y="16" class="hen-v">${v}</text><text y="38" class="hen-l">${l}</text></g>`;
  const ap=[];if(typeof AP!=='undefined'&&AP){for(const k of ['linge','vaisselle']){const s=apState(k);ap.push([k==='linge'?'🧺':'🍽️',AP_DEF[k].n,s?kW(s.w/1000):'arrêt',!!s])}ap.push(['🚿','Chauffe-eau',AP.eau.on?kW(2.4):Math.round(AP.eau.temp)+' °C',AP.eau.on]);ap.push(['🚗','Zoé',AP.zoe.on?'⚡ '+Math.round(AP.zoe.soc)+' %':Math.round(AP.zoe.soc)+' %',AP.zoe.on])}
- B.innerHTML=`<svg class="hen-svg" viewBox="0 8 240 150" role="img" aria-label="Flux d'énergie">
-  ${ln(40,32,120,75,e.pv>.03,false,'sun',e.pv)}${ln(120,75,200,32,true,false,'home',e.load)}${ln(40,118,120,75,Math.abs(e.bat)>.03,e.bat>0,'bat',Math.abs(e.bat))}${ln(200,118,120,75,Math.abs(e.grid)>.03,e.grid<0,'grid',Math.abs(e.grid))}
-  <circle cx="120" cy="75" r="6" class="fl-hub"/>
-  ${nd(40,32,'#ffd23f','☀️',kW(e.pv),'Solaire')}${nd(200,32,'#5ef0ff','🏠',kW(e.load),'Maison')}
-  <g transform="translate(40 118)"><circle r="22" class="fl-c"/><circle r="22" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="4"/><circle r="22" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(2*Math.PI*22*p/100).toFixed(1)} 200" transform="rotate(-90)"/><text y="5" class="hen-b">${p}%</text><text y="36" class="hen-l">${e.bat>0.03?'Charge':e.bat<-0.03?'Décharge':'Batterie'}</text></g>
-  ${nd(200,118,'#bf9bff','🔌',kW(e.grid),e.grid<-0.03?'Revente':'Réseau')}</svg>
+ B.innerHTML=`<svg class="hen-svg" viewBox="0 0 340 168" role="img" aria-label="Flux d'énergie">
+  ${ln(58,42,170,84,e.pv>.03,false,'sun',e.pv)}${ln(170,84,282,42,true,false,'home',e.load)}${ln(58,126,170,84,Math.abs(e.bat)>.03,e.bat>0,'bat',Math.abs(e.bat))}${ln(282,126,170,84,Math.abs(e.grid)>.03,e.grid<0,'grid',Math.abs(e.grid))}
+  <circle cx="170" cy="84" r="7" class="fl-hub"/>
+  ${nd(58,42,'#ffd23f','w_soleil',kW(e.pv),'Solaire')}${nd(282,42,'#5ef0ff','maison',kW(e.load),'Maison')}
+  ${nd(58,126,col,'batterie',p+' %',e.bat>0.03?'Charge':e.bat<-0.03?'Décharge':'Batterie',`<circle r="24" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="4"/><circle r="24" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(2*Math.PI*24*p/100).toFixed(1)} 200" transform="rotate(-90)"/>`)}
+  ${nd(282,126,'#bf9bff','prise',kW(e.grid),e.grid<-0.03?'Revente':'Réseau')}</svg>
   <div class="hen-ap">${ap.map(([i,n,v,on])=>`<div class="${on?'on':''}"><span>${i}</span><small>${n}</small><b>${v}</b></div>`).join('')}</div>
   <div class="hen-day"><span>☀️ Produit <b>${f1(e.prod)} kWh</b></span><span>🏠 Consommé <b>${f1(e.cons)} kWh</b></span></div>`}
 /* =====================================================================
@@ -346,31 +343,24 @@ let rdQT;$('#rr-q').addEventListener('input',e=>{clearTimeout(rdQT);rdQT=setTime
 
 
 /* =====================================================================
-   AMBIANCE : fond d'écran animé de toute l'appli selon la météo du jour
+   AMBIANCE : pluie, neige, orage ou brume du jour, devant la galaxie, dans toute l'appli
    ===================================================================== */
 const AMB_C=document.createElement('canvas');AMB_C.className='amb';AMB_C.setAttribute('aria-hidden','true');
 document.querySelector('.aurora')?.after(AMB_C);
-const ac=AMB_C.getContext('2d');let AK='',APT=[],AW=0,AH=0,ARaf=0,AFlash=0,AStar=null,AFromApp=false;
+const ac=AMB_C.getContext('2d');let AK='',APT=[],AW=0,AH=0,ARaf=0,AFlash=0,AFromApp=false;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function ambFromCode(c,day){AFromApp=true;let k='cloud';if(c<=1)k='sun';else if(c<=3)k='cloud';else if(c<=48)k='fog';else if(c<=67||(c>=80&&c<=82))k='rain';else if(c<=77||c===85||c===86)k='snow';else if(c>=95)k='storm';
  if(!day&&(k==='sun'))k='night';if(!day&&k==='cloud')k='nightcloud';setAmb(k)}
 function setAmb(k){if(!k||k===AK)return;AK=k;const R=document.documentElement;R.className=R.className.replace(/\bamb-\S+/g,'').trim();R.classList.add('amb-'+k);ambSize();ambSeed();if(!ARaf&&!RM)ARaf=requestAnimationFrame(ambDraw);if(RM)ambDraw(0)}
 function ambSize(){const d=Math.min(1.5,devicePixelRatio||1);AW=innerWidth;AH=innerHeight;AMB_C.width=AW*d;AMB_C.height=AH*d;ac.setTransform(d,0,0,d,0,0)}
-function ambSeed(){const n={sun:26,cloud:9,nightcloud:9,rain:150,storm:220,snow:130,fog:7,night:160}[AK]||20;
+function ambSeed(){const n={rain:150,storm:220,snow:130,fog:7}[AK]||0;
  APT=Array.from({length:n},(_,i)=>({x:Math.random()*AW,y:Math.random()*AH,v:.4+Math.random(),s:Math.random(),p:Math.random()*6.283,i}))}
 addEventListener('resize',()=>{ambSize();ambSeed()});
-function cloudBlob(x,y,r,a){const g=ac.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(225,232,245,${a})`);g.addColorStop(1,'rgba(225,232,245,0)');ac.fillStyle=g;ac.beginPath();ac.arc(x,y,r,0,7);ac.fill()}
 function ambDraw(t){ARaf=0;if(document.hidden){return}ac.clearRect(0,0,AW,AH);const k=AK,W=AW,H=AH;
- if(k==='sun'){ // soleil + rayons qui tournent + poussières dorées
-  const sx=W*.86,sy=H*.1,R=Math.max(W,H);ac.save();ac.translate(sx,sy);ac.rotate(t/60000);
-  for(let i=0;i<14;i++){ac.rotate(Math.PI*2/14);const g=ac.createLinearGradient(0,0,R*.9,0);g.addColorStop(0,'rgba(255,214,120,.16)');g.addColorStop(1,'rgba(255,214,120,0)');ac.fillStyle=g;ac.beginPath();ac.moveTo(0,0);ac.lineTo(R*.9,-R*.05);ac.lineTo(R*.9,R*.05);ac.fill()}ac.restore();
-  const g=ac.createRadialGradient(sx,sy,0,sx,sy,R*.35);g.addColorStop(0,'rgba(255,240,190,.55)');g.addColorStop(.25,'rgba(255,190,90,.18)');g.addColorStop(1,'rgba(255,170,60,0)');ac.fillStyle=g;ac.fillRect(0,0,W,H);
-  for(const p of APT){p.y-=.18*p.v;p.x+=Math.sin(t/3000+p.p)*.25;if(p.y<-10){p.y=H+10;p.x=Math.random()*W}const a=.25+.35*Math.abs(Math.sin(t/1500+p.p));ac.fillStyle=`rgba(255,226,150,${a})`;ac.beginPath();ac.arc(p.x,p.y,.8+p.s*1.8,0,7);ac.fill()}}
- else if(k==='cloud'||k==='nightcloud'||k==='fog'){ // nuages ou brume qui dérivent
-  const fog=k==='fog';for(const p of APT){p.x+=(.08+p.v*.12)*(fog?1.6:1);if(p.x-400>W)p.x=-400;const y=fog?H*(.25+p.i/APT.length*.8):H*(.05+(p.i%5)*.11),r=fog?W*.45:180+p.s*260;
-   if(fog){const g=ac.createLinearGradient(0,y-80,0,y+80);g.addColorStop(0,'rgba(210,220,235,0)');g.addColorStop(.5,`rgba(210,220,235,${.06+p.s*.06})`);g.addColorStop(1,'rgba(210,220,235,0)');ac.fillStyle=g;ac.fillRect(0,y-80,W,160)}
-   else{const a=k==='nightcloud'?.05:.09;cloudBlob(p.x,y,r,a);cloudBlob(p.x+r*.6,y+20,r*.7,a);cloudBlob(p.x-r*.5,y+30,r*.6,a)}}
-  if(k==='nightcloud')ambStars(t,.35)}
+ /* la galaxie (galaxie.js) fait le ciel : ici, seulement ce qui passe devant la verrière */
+ if(k!=='rain'&&k!=='storm'&&k!=='snow'&&k!=='fog')return;
+ if(k==='fog'){ // nappes de brume qui dérivent
+  for(const p of APT){const y=H*(.25+p.i/APT.length*.8)+Math.sin(t/9000+p.p)*30,g=ac.createLinearGradient(0,y-80,0,y+80);g.addColorStop(0,'rgba(210,220,235,0)');g.addColorStop(.5,`rgba(210,220,235,${.06+p.s*.06})`);g.addColorStop(1,'rgba(210,220,235,0)');ac.fillStyle=g;ac.fillRect(0,y-80,W,160)}}
  else if(k==='rain'||k==='storm'){ // pluie en biais + gouttes sur la vitre + éclairs
   const st=k==='storm';ac.lineCap='round';
   for(const p of APT){const sp=st?16:11;p.y+=sp+p.v*sp;p.x-=st?4:2;if(p.y>H){p.y=-30;p.x=Math.random()*W*1.15}const l=14+p.v*14;ac.strokeStyle=`rgba(170,205,255,${.12+p.s*.28})`;ac.lineWidth=.8+p.s*1.2;ac.beginPath();ac.moveTo(p.x,p.y);ac.lineTo(p.x-(st?4:2),p.y+l);ac.stroke()}
@@ -379,11 +369,7 @@ function ambDraw(t){ARaf=0;if(document.hidden){return}ac.clearRect(0,0,AW,AH);co
  else if(k==='snow'){ // flocons en 3 plans
   for(const p of APT){const z=.4+p.s;p.y+=.35+z*1.1;p.x+=Math.sin(t/1800+p.p)*.6*z;if(p.y>H+6){p.y=-6;p.x=Math.random()*W}ac.fillStyle=`rgba(255,255,255,${.35+p.s*.55})`;ac.beginPath();ac.arc(p.x,p.y,.8+z*2.4,0,7);ac.fill()}
   const g=ac.createLinearGradient(0,H*.75,0,H);g.addColorStop(0,'rgba(220,240,255,0)');g.addColorStop(1,'rgba(220,240,255,.08)');ac.fillStyle=g;ac.fillRect(0,0,W,H)}
- else if(k==='night'){ambStars(t,1);const mx=W*(W>900?.445:.8),my=H*(W>900?.08:.05),g=ac.createRadialGradient(mx,my,0,mx,my,H*.35);g.addColorStop(0,'rgba(200,215,255,.22)');g.addColorStop(1,'rgba(200,215,255,0)');ac.fillStyle=g;ac.fillRect(0,0,W,H);
-  ac.fillStyle='rgba(240,244,255,.9)';ac.beginPath();ac.arc(mx,my,16,0,7);ac.fill();ac.fillStyle='rgba(7,8,22,.92)';ac.beginPath();ac.arc(mx+7,my-5,14,0,7);ac.fill()}
  if(!RM)ARaf=requestAnimationFrame(ambDraw)}
-function ambStars(t,a){for(const p of APT){const tw=.3+.7*Math.abs(Math.sin(t/1400*p.v+p.p));ac.fillStyle=`rgba(255,255,255,${tw*.75*a})`;ac.beginPath();ac.arc(p.x,p.y*.8,.5+p.s*1.3,0,7);ac.fill()}
- if(a===1){if(!AStar&&Math.random()<.0025)AStar={x:Math.random()*AW*.7,y:Math.random()*AH*.3,l:0};if(AStar){AStar.l+=.025;const x=AStar.x+AStar.l*300,y=AStar.y+AStar.l*130,g=ac.createLinearGradient(x-90,y-39,x,y);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,`rgba(255,255,255,${.9*(1-AStar.l)})`);ac.strokeStyle=g;ac.lineWidth=1.6;ac.beginPath();ac.moveTo(x-90,y-39);ac.lineTo(x,y);ac.stroke();if(AStar.l>=1)AStar=null}}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!ARaf&&AK&&!RM)ARaf=requestAnimationFrame(ambDraw)});
 /* la météo de l'accueil (déjà calculée par l'appli) a la priorité */
 {const wc=document.getElementById('wxcard');const rd=()=>{const s=wc?.dataset.sky;if(s&&!AFromApp){const h=new Date().getHours();setAmb(s==='cloud'&&(h<7||h>=18)?'nightcloud':s)}};
@@ -411,7 +397,7 @@ if(!AK)setAmb(new Date().getHours()>=18||new Date().getHours()<7?'night':'cloud'
   (function vu(){requestAnimationFrame(vu);if(curPg()!=='home')return;const src=$('#rd-vu');const W=mv.clientWidth,H=mv.clientHeight;if(!W)return;const d=Math.min(2,devicePixelRatio||1);
    if(mv.width!==Math.round(W*d)){mv.width=Math.round(W*d);mv.height=Math.round(H*d)}mc.setTransform(1,0,0,1,0,0);mc.clearRect(0,0,mv.width,mv.height);
    if(src&&src.width&&HR.classList.contains('on')){const sw=src.width*(1-Math.min(150,src.clientWidth*.24)/src.clientWidth)-20*d;try{mc.drawImage(src,0,0,sw,src.height-12*d,0,0,mv.width,mv.height)}catch(e){}}
-   else{mc.fillStyle='rgba(48,220,90,.08)';const n=28,g=3*d,bw=(mv.width-g*(n-1))/n;for(let i=0;i<n;i++)for(let j=0;j<8;j++)mc.fillRect(i*(bw+g),mv.height-(j+1)*mv.height/8+1,bw,mv.height/8-2)}})()}
+   else{mc.fillStyle='rgba(255,120,220,.16)';const n=28,g=3*d,bw=(mv.width-g*(n-1))/n;for(let i=0;i<n;i++)for(let j=0;j<8;j++)mc.fillRect(i*(bw+g),mv.height-(j+1)*mv.height/8+1,bw,mv.height/8-2)}})()}
  if(HT){const fill=()=>{const B=[...document.querySelectorAll('#tv-grid .tv-ch')].slice(0,12);if(!B.length)return setTimeout(fill,500);
    HT.innerHTML=`<div class="ht-grid">${B.map(b=>`<button type="button" data-ht="${b.dataset.tv}" style="${b.getAttribute('style')||''}"><span>${b.dataset.tv}</span><b>${esc(b.querySelector('b')?.textContent||'')}</b></button>`).join('')}</div>`};
   fill();HT.addEventListener('click',e=>{const b=e.target.closest('[data-ht]');if(!b)return;location.hash='#tv';setTimeout(()=>document.querySelector(`#tv-grid .tv-ch[data-tv="${b.dataset.ht}"]`)?.click(),700)})}}
@@ -779,10 +765,10 @@ let BOIS=null; // accès pour Jarvis
 }
 
 /* =====================================================================
-   GLOBE HOLOGRAPHIQUE de l'accueil (dessin dans globe.js)
+   NOYAU de l'accueil : noyau.js (carte graphique), sinon globe.js
    ===================================================================== */
 {let G=null;const go=()=>{const c=document.getElementById('hc');if(!c){setTimeout(go,60);return}
-  G=globe(c,{texte:'JARVIS',sous:'CENTRE DE COMMANDE',mesures:true,visible:()=>curPg()==='home'&&document.getElementById('jvx')?.hidden!==false,alarme:()=>H.alarm,batterie:()=>E?E.socp/100:0});
+  const o={texte:'JARVIS',sous:'Centre de commande',mesures:true,visible:()=>curPg()==='home'&&document.getElementById('jvx')?.hidden!==false,alarme:()=>H.alarm,batterie:()=>E?E.socp/100:0};G=noyau(c,o)||globe(c,o);
   onde(document.getElementById('hw'),document.getElementById('hw-e'),()=>curPg()==='home')};
  setTimeout(go,0);window.hudPulse=()=>G?.pulse()}
 /* =====================================================================

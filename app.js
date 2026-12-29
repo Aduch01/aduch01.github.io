@@ -3,7 +3,7 @@
 import {initializeApp} from './lib/firebase-app.js';
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from './lib/firebase-firestore.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from './lib/firebase-auth.js';
-import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=93';
+import {firebaseConfig,OWNER_UID,PLACE} from './config.js?v=94';
 
 /* état partagé déclaré en premier : évite les erreurs « before initialization » au démarrage */
 var curPage='',firstGo=true,wxKind='',wxP=[],wxRaf=0,wxVis=true,flash=0;
@@ -90,19 +90,16 @@ async function loadWx(){
 loadWx();setInterval(loadWx,30*60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D.wx&&Date.now()-new Date(D.wx.maj)>30*60*1000)loadWx()});
 
-function ico(c,night){c=(c||'').toLowerCase();
- const sun=(x=32,y=28,r=13)=>`<circle cx="${x}" cy="${y}" r="${r*1.9}" fill="url(#w-glow)"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#w-sun)" filter="url(#w-sh)"/>`;
- const moon=(x=30,y=26)=>`<path d="M${x+6} ${y-14}a14 14 0 1 0 10 22 11 11 0 0 1-10-22z" fill="url(#w-cloud)" filter="url(#w-sh)"/>`;
- const cloud=(dx=0,dy=0,k=1,f='w-cloud')=>`<path transform="translate(${dx} ${dy}) scale(${k})" d="M17 48h30a10 10 0 0 0 1.2-19.9A14 14 0 0 0 21.3 27 10.5 10.5 0 0 0 17 48z" fill="url(#${f})" filter="url(#w-sh)"/>`;
- const drops=[21,32,43].map((x,i)=>{const y=47+i%2*4;return `<path d="M${x} ${y}c-3 5-4.5 7.5-4.5 9.5a4.5 4.5 0 0 0 9 0c0-2-1.5-4.5-4.5-9.5z" fill="url(#w-drop)" filter="url(#w-sh)" transform="rotate(14 ${x} ${y+7})"/>`}).join('');
- let s;
- if(/neige|grain/.test(c))s=cloud(0,-6)+[20,32,44].map((x,i)=>`<circle cx="${x}" cy="${52+i%2*4}" r="3.2" fill="#fff" filter="url(#w-sh)"/>`).join('');
- else if(/orage/.test(c))s=cloud(0,-6,1,'w-cloud2')+'<path d="M33 44l-7 11h6l-3 9 11-14h-6l3-6z" fill="url(#w-bolt)" filter="url(#w-sh)"/>';
- else if(/pluie|averse|bruine/.test(c))s=cloud(0,-8,1,/forte|violent/.test(c)?'w-cloud2':'w-cloud')+drops;
- else if(/brume|brouillard/.test(c))s=cloud(0,-6,1,'w-cloud2')+'<g stroke="#dfe6f2" stroke-width="3.5" stroke-linecap="round" opacity=".85"><line x1="12" y1="50" x2="46" y2="50"/><line x1="20" y1="57" x2="54" y2="57"/></g>';
- else if(/clair|soleil/.test(c))s=night?moon(32,32):sun(32,32,14);
- else if(/éclairc|partiel/.test(c))s=(night?moon(24,22):sun(24,22,11))+cloud(6,6,.9);
- else s=cloud(-6,-8,.85,'w-cloud2')+cloud(4,2,.95);
+/* météo en 3D : chaque dessin est composé d'images de lib/ic3 */
+const W3=(n,x,y,t)=>`<image href="lib/ic3/w_${n}.webp" x="${x}" y="${y}" width="${t}" height="${t}"/>`;
+function ico(c,night){c=(c||'').toLowerCase();const fort=/forte|violent/.test(c);let s;
+ if(/neige|grain/.test(c))s=W3('nuage',0,-9,64)+W3('flocon',10,38,17)+W3('flocon',25,45,18)+W3('flocon',41,38,17);
+ else if(/orage/.test(c))s=W3('nuage2',0,-9,64)+W3('eclair',17,29,36);
+ else if(/pluie|averse|bruine/.test(c))s=W3(fort?'nuage2':'nuage',0,-9,64)+W3('goutte',10,37,17)+W3('goutte',24,45,18)+W3('goutte',40,37,17);
+ else if(/brume|brouillard/.test(c))s=W3('nuage2',0,-9,64)+'<g stroke="#e6ecff" stroke-width="4.5" stroke-linecap="round" opacity=".92"><line x1="12" y1="46" x2="46" y2="46"/><line x1="20" y1="55" x2="55" y2="55"/></g>';
+ else if(/clair|soleil/.test(c)&&!/éclairc/.test(c))s=night?W3('lune',2,2,60):W3('soleil',0,0,64);
+ else if(/éclairc|partiel/.test(c))s=(night?W3('lune',22,-4,42):W3('soleil',20,-5,46))+W3('nuage',-4,8,62);
+ else s=W3('nuage2',14,-6,50)+W3('nuage',-4,5,62);
  return `<svg viewBox="0 0 64 64" aria-hidden="true">${s}</svg>`}
 function sky(c,night){c=(c||'').toLowerCase();
  if(/orage/.test(c))return 'storm';if(/neige|grain/.test(c))return 'snow';if(/pluie|averse|bruine/.test(c))return night?'night':'rain';
@@ -130,20 +127,19 @@ function renderWx(){
 
 /* ---------- widget météo de l'accueil : grand rapport du jour + navigation dans la semaine ---------- */
 S.hday=0;
-function scene(c,night){c=(c||'').toLowerCase();
- const sunG=(x,y,r)=>`<g class="sc-sun" transform="translate(${x} ${y})"><circle r="${r*2}" fill="url(#w-glow)" class="sc-glow"/><g class="sc-rays"><circle r="${r*1.8}" fill="none"/>${Array.from({length:12},(_,i)=>`<rect x="-1.6" y="${-r*1.75}" width="3.2" height="${r*.5}" rx="1.6" fill="#ffd23f" transform="rotate(${i*30})" style="transform-origin:0 0;transform-box:view-box"/>`).join('')}</g><circle r="${r}" fill="url(#w-sun)" filter="url(#w-sh)"/></g>`;
- const moonG=(x,y)=>`<g class="sc-moon" transform="translate(${x} ${y})"><circle r="26" fill="url(#w-glow)" opacity=".35" class="sc-glow"/><path d="M6 -16a17 17 0 1 0 11 27 14 14 0 0 1-11-27z" fill="url(#w-cloud)" filter="url(#w-sh)"/></g>`+[[20,18],[96,14],[104,40],[30,52],[88,64]].map(([x,y],i)=>`<circle class="sc-star" style="--d:${i*.5}s" cx="${x}" cy="${y}" r="1.4" fill="#fff"/>`).join('');
- const cloud=(x,y,k,f,cls)=>`<g class="${cls}"><path transform="translate(${x} ${y}) scale(${k})" d="M14 40h40a13 13 0 0 0 1.6-25.9A19 19 0 0 0 19.6 17 14 14 0 0 0 14 40z" fill="url(#${f})" filter="url(#w-sh)"/></g>`;
- const drops=n=>Array.from({length:n},(_,i)=>`<path class="sc-drop" style="--d:${(i*.13).toFixed(2)}s" d="M${34+i*8} 70c-2.2 3.6-3.2 5.4-3.2 6.8a3.2 3.2 0 0 0 6.4 0c0-1.4-1-3.2-3.2-6.8z" fill="url(#w-drop)"/>`).join('');
- const flakes=Array.from({length:7},(_,i)=>`<circle class="sc-flake" style="--d:${(i*.45).toFixed(2)}s" cx="${32+i*9}" cy="70" r="${2.4+(i%3)*.6}" fill="#fff"/>`).join('');
+function scene(c,night){c=(c||'').toLowerCase();const fort=/forte|violent/.test(c);
+ const soleil=(x,y,t)=>`<circle class="sc-glow" cx="${x+t/2}" cy="${y+t/2}" r="${t*.62}" fill="url(#w-glow)"/><g class="sc-moon">${W3('soleil',x,y,t)}</g>`;
+ const lune=(x,y,t)=>`<g class="sc-moon">${W3('lune',x,y,t)}</g>`+[[16,18],[104,20],[108,52],[24,74]].map(([a,b],i)=>`<circle class="sc-star" style="--d:${i*.5}s" cx="${a}" cy="${b}" r="1.6" fill="#fff"/>`).join('');
+ const nuage=(x,y,t,n,cl)=>`<g class="${cl}">${W3(n,x,y,t)}</g>`;
+ const tombe=(n,q,cl,t,p)=>Array.from({length:q},(_,i)=>`<g class="${cl}" style="--d:${(i*p).toFixed(2)}s">${W3(n,24+i*(66/q)+(i%2?2:0),62+(i%2)*5,t)}</g>`).join('');
  let s;
- if(/neige|grain/.test(c))s=cloud(18,4,1.1,'w-cloud','sc-cloud')+flakes;
- else if(/orage/.test(c))s=cloud(14,0,1.15,'w-cloud2','sc-cloud')+drops(5)+'<path class="sc-bolt" d="M62 58l-9 15h8l-4 13 14-18h-8l4-10z" fill="url(#w-bolt)" filter="url(#w-sh)"/>';
- else if(/pluie|averse|bruine/.test(c))s=cloud(30,-6,.75,'w-cloud2','sc-cloud2')+cloud(14,2,1.1,/forte|violent/.test(c)?'w-cloud2':'w-cloud','sc-cloud')+drops(/bruine|faible/.test(c)?5:7);
- else if(/brume|brouillard/.test(c))s=cloud(16,0,1.05,'w-cloud2','sc-cloud')+[62,72,82].map((y,i)=>`<rect class="sc-fog" style="--d:${i*.6}s" x="${18+i*6}" y="${y}" width="${70-i*8}" height="4.5" rx="2.2" fill="#e2e8f2" opacity=".8"/>`).join('');
- else if(/clair|soleil/.test(c))s=night?moonG(60,46):sunG(60,48,22);
- else if(/éclairc|partiel/.test(c))s=(night?moonG(44,32):sunG(42,34,16))+cloud(26,22,1,'w-cloud','sc-cloud');
- else s=cloud(34,-2,.85,'w-cloud2','sc-cloud2')+cloud(10,12,1.15,'w-cloud','sc-cloud');
+ if(/neige|grain/.test(c))s=nuage(8,-18,104,'nuage','sc-cloud')+tombe('flocon',5,'sc-flake',17,.5);
+ else if(/orage/.test(c))s=nuage(8,-18,104,'nuage2','sc-cloud')+tombe('goutte',4,'sc-drop',13,.17)+`<g class="sc-bolt">${W3('eclair',34,44,56)}</g>`;
+ else if(/pluie|averse|bruine/.test(c))s=nuage(44,-22,72,'nuage2','sc-cloud2')+nuage(6,-14,100,fort?'nuage2':'nuage','sc-cloud')+tombe('goutte',/bruine|faible/.test(c)?4:6,'sc-drop',/bruine/.test(c)?11:15,.15);
+ else if(/brume|brouillard/.test(c))s=nuage(8,-18,104,'nuage2','sc-cloud')+[62,73,84].map((y,i)=>`<rect class="sc-fog" style="--d:${i*.6}s" x="${18+i*6}" y="${y}" width="${74-i*8}" height="6" rx="3" fill="#e6ecff" opacity=".85"/>`).join('');
+ else if(/clair|soleil/.test(c)&&!/éclairc/.test(c))s=night?lune(14,2,92):soleil(12,2,96);
+ else if(/éclairc|partiel/.test(c))s=(night?lune(46,-8,64):soleil(42,-12,74))+nuage(0,8,96,'nuage','sc-cloud');
+ else s=nuage(38,-14,82,'nuage2','sc-cloud2')+nuage(0,2,100,'nuage','sc-cloud');
  return `<svg class="scene" viewBox="0 0 120 100" aria-hidden="true">${s}</svg>`}
 function tCol(t){const k=Math.max(0,Math.min(1,(t+5)/35));const h=Math.round(215-k*200);return `hsl(${h} 90% ${62-k*4}%)`}
 let WXSEL=0;
@@ -373,7 +369,7 @@ function renderRC(){
 function renderOne(id){
  const r=RC.find(x=>x.id===id);if(!r){$('#rc-one').innerHTML='<div class="empty plate">Recette introuvable.</div>';return}
  const st=RS[id]??={p:r.portions,ing:new Set(),ok:new Set()},k=st.p/r.portions;
- $('#rc-one').innerHTML=`<div class="rhead"><h1 class="v"><svg class="ic-l"><use href="#i-recette"/></svg>${esc(r.titre)}</h1><p>${esc(r.intro||'')}</p><div class="meta">${metaR(r)}</div></div>
+ $('#rc-one').innerHTML=`<div class="rhead"><h1 class="v"><svg class="ic-l i3" data-i="recettes" aria-hidden="true"></svg>${esc(r.titre)}</h1><p>${esc(r.intro||'')}</p><div class="meta">${metaR(r)}</div></div>
  ${chefOk(r.chef)?`<section class="plate chef"><img src="${r.chef.photo}" alt="Chef ${esc(r.chef.nom)}"><div><small>La recette du chef</small><b>${esc(r.chef.nom)}</b></div></section>`:''}
  ${!r.ingredients?.length&&!r.etapes?.length?`<section class="plate"><div class="empty">Ingrédients et étapes à venir.</div></section>`:`
  <div class="rgrid"><section class="plate"><h2>Ingrédients</h2><div class="serv"><button type="button" data-sv="-1" aria-label="Moins">−</button><b>${esc(unit(r,st.p))}</b><button type="button" data-sv="1" aria-label="Plus">+</button></div>
@@ -529,10 +525,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tomenu]');
 var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var MO=null;
 function fxBadge(t,ok){const b=$('#fxinfo');if(b){b.textContent=t;b.classList.toggle('ok',!!ok)}}
-fxBadge(RM?'Version 93 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 93 · chargement des animations…');
+fxBadge(RM?'Version 94 · animations coupées par le réglage « Réduire les animations » de l\'appareil':'Version 94 · chargement des animations…');
 if(!RM){const sc=document.createElement('script');sc.src='lib/motion.js';sc.async=true;
- sc.onerror=()=>fxBadge('Version 93 · animations non chargées (connexion ?)');
- sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 93 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 93 · animations non chargées')};document.head.appendChild(sc)}
+ sc.onerror=()=>fxBadge('Version 94 · animations non chargées (connexion ?)');
+ sc.onload=()=>{MO=window.Motion||null;if(MO){document.documentElement.classList.add('mo');fxBadge('Version 94 · animations actives ✨',true);setTimeout(()=>$('#fxinfo')?.classList.add('fade'),6000);}else fxBadge('Version 94 · animations non chargées')};document.head.appendChild(sc)}
 const SPR={type:'spring',stiffness:420,damping:28};
 function fx(el,kf,o){if(!MO||!el)return null;try{return MO.animate(el,kf,{type:'spring',stiffness:420,damping:28,...o})}catch(e){return null}}
 function fxView(v){if(!MO||!v)return;
@@ -951,7 +947,7 @@ $('#kb-board').addEventListener('click',e=>{if(Date.now()-(kDrag?.end||0)<300)re
  PG.addEventListener('touchcancel',reset,{passive:true})}
 
 /* ---------- paramètres cachés (appui long sur l'heure) ---------- */
-let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'93'+' · '+location.host;status(S.canW?'':'');
+let setAt=0;function openSettings(){const st=$('#settings');if(!st.hidden)return;st.hidden=false;ovPush('settings');setAt=Date.now();$('#set-ver').textContent='Le Tableau · version '+'94'+' · '+location.host;status(S.canW?'':'');
  fx($('.set-card'),{opacity:[0,1],scale:[.92,1],y:[20,0]},{stiffness:340,damping:24})}
 function closeSettings(then){if(!$('#settings').hidden)ovClose('settings',then);else then&&then()}
 $('#set-x').addEventListener('click',()=>closeSettings());
@@ -983,7 +979,7 @@ $('#fs').addEventListener('click',async()=>{try{document.fullscreenElement?await
 lockUI();rerender();renderWx();
 
 /* ---------- mise à jour automatique : recharge la page quand une nouvelle version est en ligne ---------- */
-{const APPV='93';
+{const APPV='94';
  async function chk(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j.v&&j.v!==APPV&&!editing&&$('#vo').hidden&&!document.querySelector('textarea:focus,input:focus')){location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+location.hash)}}catch(e){}}
  setInterval(chk,3*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setTimeout(chk,4000)}
@@ -1122,9 +1118,9 @@ function tvShow(t){tvCur=t;const S=$('#tv-screen');document.querySelectorAll('.t
  else S.innerHTML=`<div class="tv-card" style="--c:${t.c}"><span class="tv-big">${t.n}</span><div><b>${esc(t.name)}</b><small>Cette chaîne ne permet pas de regarder son direct dans une autre app. Il s'ouvre sur son site officiel, gratuitement.</small><a class="btn tv-go" href="${t.url}" target="_blank" rel="noopener">▶ Regarder ${esc(t.name)} en direct ↗</a></div></div>`;
  if(typeof fx==='function')fx(S.firstElementChild,{opacity:[0,1],scale:[.97,1]},{stiffness:300,damping:26})}
 $('#tv-grid').addEventListener('click',e=>{const b=e.target.closest('[data-tv]');if(!b)return;const t=TNT.find(x=>x.n===+b.dataset.tv);tvShow(t);if(innerWidth<900)$('#tv-screen').scrollIntoView({behavior:'smooth',block:'start'})});
-$('#tv-screen').addEventListener('click',e=>{if(e.target.id==='tv-stop'){tvCur=null;$('#tv-screen').innerHTML='<div class="tv-idle"><span>📺</span><b>Choisis une chaîne</b><small>Comme sur la télécommande : touche un numéro.</small></div>';document.querySelectorAll('.tv-ch.on').forEach(b=>b.classList.remove('on'))}});
+$('#tv-screen').addEventListener('click',e=>{if(e.target.id==='tv-stop'){tvCur=null;$('#tv-screen').innerHTML='<div class="tv-idle"><svg class="i3" data-i="tv" aria-hidden="true"></svg><b>Choisis une chaîne</b><small>Comme sur la télécommande : touche un numéro.</small></div>';document.querySelectorAll('.tv-ch.on').forEach(b=>b.classList.remove('on'))}});
 /* on coupe la vidéo quand on quitte l'onglet TV */
-function tvLeave(){if(tvCur&&tvCur.yt){const f=$('#tv-screen iframe');if(f)f.remove();tvCur=null;$('#tv-screen').innerHTML='<div class="tv-idle"><span>📺</span><b>Choisis une chaîne</b><small>Comme sur la télécommande : touche un numéro.</small></div>';document.querySelectorAll('.tv-ch.on').forEach(b=>b.classList.remove('on'))}}
+function tvLeave(){if(tvCur&&tvCur.yt){const f=$('#tv-screen iframe');if(f)f.remove();tvCur=null;$('#tv-screen').innerHTML='<div class="tv-idle"><svg class="i3" data-i="tv" aria-hidden="true"></svg><b>Choisis une chaîne</b><small>Comme sur la télécommande : touche un numéro.</small></div>';document.querySelectorAll('.tv-ch.on').forEach(b=>b.classList.remove('on'))}}
 
 /* accès en lecture pour Jarvis */
 window.TB={wx:()=>D.wx,rdvs:()=>rdvs(),meal:(o,sl)=>{const x=new Date();x.setDate(x.getDate()+o);const v=rpGet(iso(x),sl);return v?mealLabel(v):null},
@@ -1138,4 +1134,4 @@ window.tableau={nav,today:TODAY,parseDate,rdvs,wx:()=>D.wx,toast:t=>toastTop(t,t
  ov:{push:ovPush,close:ovClose,add:(n,f,is)=>{OV[n]=f;ovIsOpen[n]=is}},
  tv:{list:()=>TNT.map(x=>({n:x.name})),open:n=>{nav('tv');const c=n&&TNT.find(x=>x.name===n);if(c)tvShow(c)}},
  radio:{list:()=>ST,on:()=>RD.on,power,vol:()=>RD.vol,setVol,next:d=>{if(!RD.on)power(true);seek(d)},play:s=>{if(s)setF(s.f);if(!RD.on)power(true);else if(s)tuneNow()},duck:on=>{if(!RD.on)return;if(on)RA.volume=RA.volume*.3;else mix()}}};
-window.__V='93';window.__ok=true;
+window.__V='94';window.__ok=true;
