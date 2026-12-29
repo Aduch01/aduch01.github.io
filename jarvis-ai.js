@@ -1,7 +1,9 @@
-/* Le Tableau v86 — J.A.R.V.I.S. : assistant personnel qui tourne sur l'appareil (inspiré d'OpenJarvis).
+/* Le Tableau v93 — J.A.R.V.I.S. : assistant personnel qui tourne sur l'appareil (inspiré d'OpenJarvis).
    Il comprend des phrases simples, répond avec les vraies données de l'app (météo, agenda, repas, courses,
    maison, énergie, bois), fait un briefing, surveille et prévient tout seul, et peut agir (lumières, volets,
    alarme, scènes, minuteurs, calculs, conversions d'atelier). Rien n'est envoyé sur internet. */
+import {cerveau,maVoix,voixSuivante} from './cerveau.js?v=93';
+import {globe} from './globe.js?v=93';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’`]/g,"'").replace(/\s+/g,' ').trim();
@@ -10,21 +12,19 @@ const TB=()=>window.TB||{},JV=()=>window.JV||null,BO=()=>window.JV_BOIS||null;
 const fr1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR');
 const hm=d=>d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const isoD=o=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const NAME=store.get('jvx-name','Alex');
+let NAME=store.get('jvx-name','Alex'),LAST=null;
 let VOICE=store.get('jvx-voice',true);
+const DEMO='<small class="jx-demo">Démo : maison pas encore branchée</small>';
+const B0=cerveau({wx:()=>TB().wx&&TB().wx(),home:JV,setName:n=>{NAME=n;store.set('jvx-name',n)},lastReply:()=>LAST});
 
 /* ---------------- interface ---------------- */
 const W=document.createElement('div');W.id='jvx';W.hidden=true;W.setAttribute('role','dialog');W.setAttribute('aria-label','Jarvis');
 W.innerHTML=`<div class="jx-grid" aria-hidden="true"></div>
 <header class="jx-top"><div class="jx-id"><b>J.A.R.V.I.S.</b><small id="jx-stat">En ligne</small></div>
- <div class="jx-tbtn"><button type="button" class="jx-b jx-wake" data-wake aria-pressed="false">Mains libres</button><button type="button" id="jx-brief" class="jx-b">⚡ Briefing</button><button type="button" id="jx-voice" class="jx-b" aria-pressed="true">🔊</button><button type="button" id="jx-x" class="jx-b jx-close" aria-label="Fermer">✕</button></div></header>
+ <div class="jx-tbtn"><button type="button" class="jx-b jx-wake" data-wake aria-pressed="false">Mains libres</button><button type="button" id="jx-brief" class="jx-b">⚡ Briefing</button><button type="button" id="jx-vx" class="jx-b" title="Changer de voix">Voix</button><button type="button" id="jx-voice" class="jx-b" aria-pressed="true">🔊</button><button type="button" id="jx-x" class="jx-b jx-close" aria-label="Fermer">✕</button></div></header>
 <div class="jx-main">
  <aside class="jx-side">
-  <div class="jx-reactor" id="jx-reactor" aria-hidden="true"><svg viewBox="0 0 200 200"><defs><radialGradient id="jx-g"><stop offset="0" stop-color="#eafeff"/><stop offset=".3" stop-color="#7af4ff"/><stop offset=".65" stop-color="#1a9fd8" stop-opacity=".55"/><stop offset="1" stop-color="#0a3a6e" stop-opacity="0"/></radialGradient></defs>
-   <circle cx="100" cy="100" r="95" class="jr0"/><g class="jr-s1"><circle cx="100" cy="100" r="84" class="jr1"/></g><g class="jr-s2"><circle cx="100" cy="100" r="70" class="jr2"/></g>
-   <g class="jr-s3">${Array.from({length:10},(_,i)=>`<rect x="96" y="40" width="8" height="18" rx="2" transform="rotate(${i*36} 100 100)" class="jr-seg"/>`).join('')}</g>
-   <circle cx="100" cy="100" r="44" fill="url(#jx-g)" class="jr-glow"/><circle cx="100" cy="100" r="22" class="jr-core"/>
-   <g class="jr-wave">${Array.from({length:24},(_,i)=>`<rect x="98.5" y="${100-104}" width="3" height="8" rx="1.5" transform="rotate(${i*15} 100 100)"/>`).join('')}</g></svg>
+  <div class="jx-reactor" id="jx-reactor" aria-hidden="true"><canvas id="jx-globe"></canvas>
    <div class="jx-timers" id="jx-timers"></div></div>
   <div class="jx-alerts"><h3>Surveillance <span id="jx-acount"></span></h3><div id="jx-alerts"></div></div>
  </aside>
@@ -35,6 +35,7 @@ W.innerHTML=`<div class="jx-grid" aria-hidden="true"></div>
 </div>`;
 document.body.appendChild(W);
 const LOG=$('#jx-log');
+globe($('#jx-globe'),{visible:()=>!W.hidden,alarme:()=>JV()?.H.alarm});
 
 function openJ(brief,quiet){if(!W.hidden)return;W.hidden=false;TB().ovOpen&&TB().ovOpen();document.body.classList.add('jx-open');renderAlerts();renderChips();
  const today=isoD(0);if(quiet){}else if(brief||store.get('jvx-last','')!==today){store.set('jvx-last',today);briefing()}else if(!LOG.children.length)reply(greet()+' Que puis-je faire pour toi ?');
@@ -45,18 +46,27 @@ $('#jx-x').addEventListener('click',closeJ);
 $('#jx-brief').addEventListener('click',()=>briefing());
 const vb=$('#jx-voice');const vUI=()=>{vb.textContent=VOICE?'🔊':'🔇';vb.setAttribute('aria-pressed',VOICE);vb.title=VOICE?'Jarvis parle':'Jarvis muet'};vUI();
 vb.addEventListener('click',()=>{VOICE=!VOICE;store.set('jvx-voice',VOICE);vUI();if(!VOICE)try{speechSynthesis.cancel()}catch(e){}});
+function autreVoix(){const x=voixSuivante();if(!x){reply('Aucune voix française sur cet appareil.');return}reply(x.seule?"Je n'ai qu'une voix française sur cet appareil.":'Voici ma nouvelle voix. Elle te convient ?')}
+$('#jx-vx').addEventListener('click',autreVoix);
+/* toucher le réacteur coupe la parole à Jarvis */
+$('#jx-reactor').addEventListener('click',()=>{try{speechSynthesis.cancel()}catch(e){}});
 document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea,select'))return;if(e.key==='j'||e.key==='J'){if(W.hidden)openJ();}if(e.key==='Escape'&&!W.hidden){e.stopPropagation();closeJ()}},true);
 /* le réacteur et la barre d'ordre de l'accueil ouvrent Jarvis */
 document.addEventListener('click',e=>{if(!e.target.closest?.('[data-jx]')||document.body.classList.contains('editing'))return;e.preventDefault();e.stopPropagation();openJ();$('#jx-q').focus()},true);
 
 /* ---------------- dialogue ---------------- */
 function line(who,html,cls=''){const d=document.createElement('div');d.className='jx-l '+who+' '+cls;d.innerHTML=html;LOG.appendChild(d);while(LOG.children.length>60)LOG.firstChild.remove();LOG.scrollTop=LOG.scrollHeight;return d}
-let speakT;
-function speak(t){if(!VOICE||W.hidden||!window.speechSynthesis){setTimeout(()=>document.dispatchEvent(new Event('jv-spoken')),900);return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[•·›]/g,',').replace(/\s+/g,' '));u.lang='fr-FR';u.rate=1.04;u.pitch=.92;
- const vs=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang));const v=vs.find(v=>/thomas|paul|henri|nicolas|male|homme|daniel/i.test(v.name))||vs.find(v=>/google/i.test(v.name))||vs[0];if(v)u.voice=v;
- const R=$('#jx-reactor'),tk=on=>{R.classList.toggle('talk',on);if(on===document.body.classList.contains('jx-talk'))return;document.body.classList.toggle('jx-talk',on);window.tableau?.radio.duck(on);if(!on)document.dispatchEvent(new Event('jv-spoken'))};clearTimeout(speak.t);speak.t=setTimeout(()=>tk(false),2500+t.length*95);u.onstart=()=>tk(true);u.onend=u.onerror=()=>{clearTimeout(speak.t);tk(false)};speechSynthesis.speak(u)}catch(e){}}
+let speakT,speakN=0;
+/* phrase par phrase : certains navigateurs coupent les textes longs */
+function speak(t){const id=++speakN;clearTimeout(speak.t);if(!VOICE||W.hidden||!window.speechSynthesis){setTimeout(()=>document.dispatchEvent(new Event('jv-spoken')),900);return}
+ try{speechSynthesis.cancel();const P=t.replace(/[•·›«»]/g,' ').replace(/\s+/g,' ').trim().split(/(?<=[.!?])\s+/).filter(x=>/[\p{L}\d]/u.test(x)),v=maVoix(),R=$('#jx-reactor');
+  const tk=on=>{if(id!==speakN)return;R.classList.toggle('talk',on);if(on===document.body.classList.contains('jx-talk'))return;document.body.classList.toggle('jx-talk',on);window.tableau?.radio.duck(on);if(!on)document.dispatchEvent(new Event('jv-spoken'))};
+  if(!P.length){tk(false);return}
+  speak.t=setTimeout(()=>tk(false),3500+t.length*110);
+  P.forEach((x,i)=>{const u=new SpeechSynthesisUtterance(x);u.lang='fr-FR';u.rate=1.04;u.pitch=.95;if(v)u.voice=v;
+   u.onstart=()=>tk(true);u.onerror=()=>{clearTimeout(speak.t);tk(false)};if(i===P.length-1)u.onend=()=>{clearTimeout(speak.t);tk(false)};speechSynthesis.speak(u)})}catch(e){}}
 /* réponse de Jarvis : texte qui s'écrit, réacteur qui pulse, voix */
-function reply(text,opts={}){const d=line('jx-a','<span class="jx-tag">JARVIS</span><div class="jx-txt"></div>'+(opts.acts?`<div class="jx-acts">${opts.acts.map((a,i)=>`<button type="button" class="jx-act" data-ai="${i}">${esc(a[0])}</button>`).join('')}</div>`:''));
+function reply(text,opts={}){LAST=text;const d=line('jx-a','<span class="jx-tag">JARVIS</span><div class="jx-txt"></div>'+(opts.acts?`<div class="jx-acts">${opts.acts.map((a,i)=>`<button type="button" class="jx-act" data-ai="${i}">${esc(a[0])}</button>`).join('')}</div>`:''));
  const T=d.querySelector('.jx-txt'),R=$('#jx-reactor');R.classList.add('think');const parts=Array.isArray(text)?text:[text];
  if(opts.acts)d.querySelector('.jx-acts').addEventListener('click',e=>{const b=e.target.closest('[data-ai]');if(!b)return;const a=opts.acts[+b.dataset.ai];b.disabled=true;a[1]()});
  const full=parts.map(p=>`<p>${p}</p>`).join('');const plain=parts.map(p=>p.replace(/<small class="jx-demo">.*?<\/small>/g,'').replace(/<[^>]+>/g,'')).join(' ').replace(/°C?/g,' degrés').replace(/kWh/g,'kilowattheures').replace(/km\/h/g,'kilomètres heure').replace(/\p{Extended_Pictographic}\uFE0F?/gu,'');
@@ -82,16 +92,31 @@ function orders(q,t,all){if(!window.jarvis||(!all&&DOC.test(t)&&!window.jarvis.w
  else if(r.go!=null){TB().toast?.(r.t,true);TB().nav(r.go)}
  else if(r.left)TB().toast?.(r.t,true);else if(r.close)setTimeout(closeJ,900);
  return o}
-function ask(q){line('jx-u',esc(q));setTimeout(renderAlerts,700);const t=N(q);let r=null;
- try{r=orders(q,t)||think(t,q)||orders(q,t,true)}catch(err){r={t:'Petit souci de calcul de mon côté : '+esc(err.message)}}
- if(r){if(!r.skip)reply(r.t,r);return}
+/* cherche une réponse avec tout ce que l'app sait faire ; null si rien n'a compris */
+function solve(q){const t=N(q);let r=null;
+ try{r=orders(q,t)||think(t,q)||orders(q,t,true)}catch(err){return {t:'Petit souci de calcul de mon côté : '+esc(err.message)}}
+ if(r)return r;
+ /* « mets … » sans parler de liste : ne pas l'ajouter aux courses par erreur */
+ if(/^(mets?|prends?)\b/.test(t)&&!/\b(liste|courses)\b/.test(t))return null;
  /* sinon, on passe la demande au reste de l'app (courses, agenda, recettes, radio, télé, navigation) */
  let said=null;const L=ev=>{said=ev.detail};document.addEventListener('tb-say',L);window.__jvQuiet=true;window.__jvNoNav=!/^(ouvre|affiche|montre|va |aller|lance|mets|regarde|ecoute|passe)/.test(t);const p0=TB().page&&TB().page();
  try{TB().handle&&TB().handle(q)}catch(e){}
  window.__jvQuiet=false;window.__jvNoNav=false;document.removeEventListener('tb-say',L);
- if(!said||/n'ai pas compris/.test(said)){reply(['Je n\'ai pas bien saisi.','Essaie par exemple : <i>« météo demain »</i>, <i>« allume la cuisine »</i>, <i>« ajoute du pain »</i>, <i>« rendez-vous garage vendredi 14h »</i>, <i>« minuteur 12 min »</i>, <i>« 30 Nm en lb.ft »</i> ou <i>« briefing »</i>.']);return}
- reply(esc(said));const p1=TB().page&&TB().page();
- if(p1!==p0)setTimeout(closeJ,1600)}
+ if(!said||/n'ai pas compris/.test(said))return null;
+ const p1=TB().page&&TB().page();return {t:esc(said),moved:p1!==p0}}
+const avec=(r,dit)=>dit&&r.t?{...r,t:[...(Array.isArray(r.t)?r.t:[r.t]),'<small class="jx-demo">Compris : '+esc(dit)+'</small>']}:r;
+function ask(q){line('jx-u',esc(q));setTimeout(renderAlerts,700);
+ if(/^(change|changer|autre) (de |la )?voix$/.test(N(q).replace(/[.!?]+$/,''))){autreVoix();return}
+ if(window.jarvis?.waiting()){const r=solve(q);if(r){reply(r.t,r);return}}
+ const b=B0.before(q);
+ if(b.r){if(!b.r.skip)reply(...(x=>[x.t,x])(avec(b.r.demo?{...b.r,t:[b.r.t,DEMO]}:b.r,b.r.dit)));return}
+ let u=b.q,dit=b.dit,r=solve(u);
+ if(!r){const f=B0.fix(u);if(f&&(r=solve(f))){u=f;dit=f}}
+ if(!r)r=B0.recall(q);
+ B0.after(r?u:q,!!r);
+ if(!r){reply(["Je n'ai pas bien saisi. Tu voulais peut-être :"],{acts:B0.suggest(q).map(x=>[x,()=>ask(x)])});return}
+ if(!r.skip)reply(...(x=>[x.t,x])(avec(r,dit)));
+ if(r.moved)setTimeout(closeJ,1600)}
 
 /* ---------------- compréhension ---------------- */
 const greet=()=>{const h=new Date().getHours();return (h<5?'Bonsoir':h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir')+' '+NAME+'.'};
@@ -137,7 +162,7 @@ function think(t,raw){let m;
   if(rm&&rm.t!=null)return {t:esc(rm.n)+' : '+fr1(rm.t)+' °C.'};const w=TB().wx&&TB().wx();return {t:'Intérieur : '+fr1(J.insideAvg())+' °C en moyenne'+(J.H.heat?' (chauffage '+(J.H.heat.on?'en marche, consigne '+fr1(J.H.heat.set)+' °C':'coupé')+')':'')+'.'+(w&&w.actuelle!=null?' Dehors : '+w.actuelle+' °C.':'')}}
  /* énergie */
  if(J&&J.E&&/\b(batterie|energie|solaire|panneaux|production|produit|consommation|consomme|electricite|reseau)\b/.test(t)){const E=J.E;
-  return {t:[`Batterie à <b>${Math.round(E.socp)} %</b>. Le soleil produit ${J.kW(E.pv)} en ce moment, la maison consomme ${J.kW(E.load)}.`,`Aujourd'hui : ${fr1(E.prod)} kWh produits, ${fr1(E.cons)} kWh consommés${E.imp!=null?', '+fr1(E.imp)+' kWh pris au réseau':''}.`],acts:[['Voir l\'énergie',()=>{closeJ();TB().nav('energie')}]]}}
+  return {t:[`Batterie à <b>${Math.round(E.socp)} %</b>. Le soleil produit ${J.kW(E.pv)} en ce moment, la maison consomme ${J.kW(E.load)}.`,`Aujourd'hui : ${fr1(E.prod)} kWh produits, ${fr1(E.cons)} kWh consommés${E.imp!=null?', '+fr1(E.imp)+' kWh pris au réseau':''}.`+DEMO],acts:[['Voir l\'énergie',()=>{closeJ();TB().nav('energie')}]]}}
  /* bois */
  if(BO()&&/\b(bois|steres?|buches?|poele|cheminee)\b/.test(t)){const B=BO(),st=B.stock(),a7=B.a7(),j=a7>0?Math.round(st/a7):null;
   return {t:`Il reste <b>${fr1(st)} stères</b> de bois.`+(a7>0?` Au rythme de la semaine (${a7.toLocaleString('fr-FR',{maximumFractionDigits:2})} stère/jour), ça fait environ <b>${j} jours</b>.`:'')+(j!=null&&j<21?' Pense à recommander.':''),acts:[['Voir le bois',()=>{closeJ();TB().nav('bois')}]]}}
@@ -153,8 +178,8 @@ function think(t,raw){let m;
   if(/parapluie/.test(t))out.push(j.pluie>=50?'Oui, prends un parapluie.':'Pas besoin de parapluie a priori.');
   return {t:out}}
  /* repas */
- if(/\b(on mange quoi|qu.?est.?ce qu.?on mange|menu|repas|diner|dejeuner)\b/.test(t)&&!/\b(ajoute|planifie)\b/.test(t)){const o=/demain/.test(t)?1:0,sl=/midi|dejeuner/.test(t)?'midi':'soir',v=TB().meal&&TB().meal(o,sl);
-  return v?{t:`${o?'Demain':'Aujourd\'hui'} ${sl==='midi'?'midi':'soir'} : <b>${esc(v)}</b>.`}:{t:`Rien de prévu pour ${o?'demain':'ce'} ${sl}.`,acts:[['Planifier les repas',()=>{closeJ();TB().nav('repas')}]]}}
+ if(/\b(on mange quoi|qu.?est.?ce qu.?on mange|menu|repas|diner|dejeuner)\b/.test(t)&&!/\b(ajoute|planifie)\b/.test(t)){const P=window.tableau?.parseDate(t),o=P?.found?Math.round((new Date(P.date+'T12:00')-new Date(isoD(0)+'T12:00'))/864e5):0,sl=/midi|dejeuner/.test(t)?'midi':'soir',v=TB().meal&&TB().meal(o,sl),Q=quand(isoD(o));
+  return v?{t:`${Q[0].toUpperCase()+Q.slice(1)} ${sl} : <b>${esc(v)}</b>.`}:{t:`Rien de prévu pour ${o?Q:'ce'} ${sl}.`,acts:[['Planifier les repas',()=>{closeJ();TB().nav('repas')}]]}}
  /* agenda */
  if(/\b(agenda|rendez[- ]vous|rdv|planning|programme)\b/.test(t)&&!/\b(ajoute|cree|nouveau|mets|programme un)\b/.test(t)){const R=(TB().rdvs?TB().rdvs():[]).filter(a=>a.date>=isoD(0)).slice(0,5);
   return R.length?{t:['Prochains rendez-vous :',...R.map(a=>`• ${quand(a.date)}${a.heure?' à '+a.heure.replace(':','h'):''} — ${esc(a.title)}`)]}:{t:'Aucun rendez-vous à venir.'}}
@@ -205,7 +230,7 @@ function alerts(){const A=[],w=TB().wx&&TB().wx(),h=new Date().getHours(),J=JV()
  for(const a of R.slice(0,3))A.push({lv:'info',ic:'📅',t:`${a.date===isoD(0)?'Aujourd\'hui':'Demain'}${a.heure?' à '+a.heure.replace(':','h'):''} : ${esc(a.title)}.`});
  if(h>=15&&h<21&&TB().meal&&!TB().meal(0,'soir'))A.push({lv:'info',ic:'🍽️',t:'Rien de prévu pour le dîner.',act:['Choisir',()=>{closeJ();TB().nav('repas')}]});
  if(BO()){const B=BO(),st=B.stock(),a7=B.a7();if(a7>0&&st/a7<21)A.push({lv:'warn',ic:'🪵',t:`Bois : environ ${Math.round(st/a7)} jours de stock (${fr1(st)} stères).`})}
- if(J?.E&&J.E.socp<20)A.push({lv:'warn',ic:'🔋',t:`Batterie basse : ${Math.round(J.E.socp)} %.`});
+ if(J?.E&&J.E.socp<20)A.push({lv:'warn',ic:'🔋',t:`Batterie basse : ${Math.round(J.E.socp)} % (démo).`});
  if(J&&(h>=23||h<6)&&J.lightsOn()>0)A.push({lv:'info',ic:'💡',t:`${J.lightsOn()} lumière${J.lightsOn()>1?'s':''} encore allumée${J.lightsOn()>1?'s':''}.`,act:['Tout éteindre',()=>ask('éteins tout')]});
  if(J&&(h>=22||h<6)&&!J.H.alarm)A.push({lv:'info',ic:'🛡️',t:'L\'alarme n\'est pas activée pour la nuit.',act:['Activer',()=>ask('active l\'alarme')]});
  return A}
@@ -221,7 +246,7 @@ function briefing(){const w=TB().wx&&TB().wx(),J=JV(),B=BO(),out=[greet()+' Voic
  const R=(TB().rdvs?TB().rdvs():[]).filter(a=>a.date>=isoD(0)&&a.date<=isoD(1));out.push(R.length?'📅 '+R.map(a=>`${quand(a.date)}${a.heure?' '+a.heure.replace(':','h'):''} : ${esc(a.title)}`).join(' · ')+'.':'📅 Pas de rendez-vous aujourd\'hui ni demain.');
  const m=TB().meal&&(TB().meal(0,'soir')||TB().meal(0,'midi'));out.push(m?'🍽️ Au menu : '+esc(m)+'.':'🍽️ Aucun repas prévu aujourd\'hui.');
  const L=TB().cs?TB().cs():[];if(L.length)out.push(`🛒 ${L.length} article${L.length>1?'s':''} sur la liste de courses.`);
- if(J?.E)out.push(`⚡ Batterie ${Math.round(J.E.socp)} %, ${fr1(J.E.prod)} kWh produits aujourd'hui. Maison : ${fr1(J.insideAvg())} °C, ${J.lightsOn()} lumière${J.lightsOn()>1?'s':''} allumée${J.lightsOn()>1?'s':''}, alarme ${J.H.alarm?'activée':'désactivée'}.`);
+ if(J?.E)out.push(`⚡ Batterie ${Math.round(J.E.socp)} %, ${fr1(J.E.prod)} kWh produits aujourd'hui. Maison : ${fr1(J.insideAvg())} °C, ${J.lightsOn()} lumière${J.lightsOn()>1?'s':''} allumée${J.lightsOn()>1?'s':''}, alarme ${J.H.alarm?'activée':'désactivée'}.`+DEMO);
  if(B){const st=B.stock(),a7=B.a7();out.push(`🪵 Bois : ${fr1(st)} stères${a7>0?', environ '+Math.round(st/a7)+' jours':''}.`)}
  const A=alerts().filter(a=>a.lv==='warn');if(A.length)out.push('⚠️ '+A.map(a=>a.t).join(' '));
  reply(out)}

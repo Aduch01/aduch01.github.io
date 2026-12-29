@@ -1,6 +1,6 @@
 /* Le Tableau v92 — la voix de Jarvis : bouton micro, et mains libres « Jarvis, … » (ou « Ok Duch, … »).
    L'écoute est faite par le navigateur (Chrome, Edge, Safari) ou, sinon, par l'appli elle-même (ecoute.js, pour Firefox). */
-import {Ecoute} from './ecoute.js?v=92';
+import {Ecoute} from './ecoute.js?v=93';
 const $=s=>document.querySelector(s);
 const NATIF=window.SpeechRecognition||window.webkitSpeechRecognition,MAISON=window.WebAssembly&&navigator.mediaDevices?Ecoute:null;
 const FF=/Firefox/i.test(navigator.userAgent);

@@ -1,6 +1,7 @@
 /* Le Tableau v62 — « Jarvis » : Maison, Énergie, Labo, Radar + noyau de l'accueil
    Tout est simulé en mode démo (sauf le soleil, réel), puis branchable chez chacun. */
-import {PLACE} from './config.js?v=92';
+import {PLACE} from './config.js?v=93';
+import {globe,onde} from './globe.js?v=93';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -268,7 +269,7 @@ function renderCore(){renderEnCard();const el=$('#jv-core-in');if(!el||!E)return
  const msg=H.alarm?'Alarme activée · maison sous surveillance':E.pv>0.05?'Le soleil produit '+kW(E.pv)+' en ce moment':'Tous les systèmes sont opérationnels';
  if(!el.firstChild){el.innerHTML=`<div class="core"><div class="hc-stage"><canvas id="hc" aria-hidden="true"></canvas><button type="button" class="hc-hit" data-jx aria-label="Donner un ordre à Jarvis"></button>
    <a class="hc-r a" href="#energie"><small>Solaire</small><b id="co-pv"></b></a><a class="hc-r b" href="#energie"><small>Batterie</small><b id="co-bat"></b></a><a class="hc-r c" href="#maison"><small>Lumières</small><b id="co-li"></b></a><a class="hc-r d" href="#maison"><small>Intérieur</small><b id="co-t"></b></a></div>
-   <div class="hc-n"><b>JARVIS</b><div class="co-msg" id="co-msg"></div></div><div class="co-row"><button type="button" class="co-ask" data-jx><span>Donne un ordre à Jarvis…</span></button><button type="button" class="co-mic" data-mic aria-label="Parler à Jarvis"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3M8.500 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></div>`}
+   <div class="hc-v"><span class="hc-e" id="hw-e">En veille</span><canvas id="hw" aria-hidden="true"></canvas><div class="co-msg" id="co-msg"></div></div><div class="co-row"><button type="button" class="co-ask" data-jx><span>Donne un ordre à Jarvis…</span></button><button type="button" class="co-mic" data-mic aria-label="Parler à Jarvis"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3M8.500 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></div>`}
  $('#co-msg').textContent=msg;$('#co-pv').textContent=kW(E.pv);$('#co-bat').textContent=p+' %';$('#co-li').textContent=n+' / '+allDev().filter(d=>d.k==='light').length;$('#co-t').textContent=f1(a)+'°';
  el.querySelector('.core').classList.toggle('alarm',!!H.alarm)}
 
@@ -778,43 +779,12 @@ let BOIS=null; // accès pour Jarvis
 }
 
 /* =====================================================================
-   RÉACTEUR HOLOGRAPHIQUE de l'accueil (dessin sur canevas, 30 images/s maxi)
+   GLOBE HOLOGRAPHIQUE de l'accueil (dessin dans globe.js)
    ===================================================================== */
-{let cv=null,cx=null,W=0,Hh=0,D=1,LY=[],PT=[],last=0,t0=performance.now(),talk=0,pulse=0,batt=0;
- const TAU=Math.PI*2,CY='111,233,255',AM='255,180,84';
- /* anneaux fixes dessinés une seule fois, puis simplement tournés */
- function layer(R,fn){const c=document.createElement('canvas'),s=Math.ceil((R+6)*2*D);c.width=c.height=s;const g=c.getContext('2d');g.scale(D,D);g.translate(R+6,R+6);g.strokeStyle=`rgb(${CY})`;g.fillStyle=`rgb(${CY})`;fn(g,R);return {c,s:(R+6)*2}}
- const arc=(g,r,a,b,w,o)=>{g.globalAlpha=o;g.lineWidth=w;g.beginPath();g.arc(0,0,r,a,b);g.stroke()};
- const ticks=(g,r,n,l,every,L,o)=>{for(let i=0;i<n;i++){const big=i%every===0,a=i/n*TAU,c=Math.cos(a),s=Math.sin(a),e=big?L:l;g.globalAlpha=big?o:o*.5;g.lineWidth=big?1.8:1;g.beginPath();g.moveTo(c*r,s*r);g.lineTo(c*(r-e),s*(r-e));g.stroke()}};
- function build(){const r=Math.min(W*.37,Hh*.46);LY=[
-   {...layer(r,(g,R)=>{arc(g,R,0,TAU,1,.35);ticks(g,R,120,5,10,11,.8)}),v:.012},
-   {...layer(r*.9,(g,R)=>{for(const [a,b] of [[.1,1.25],[1.7,2.1],[2.5,3.9],[4.3,4.6],[5,6]])arc(g,R-4,a,b,7,.42);arc(g,R-12,0,TAU,.8,.3)}),v:-.09},
-   {...layer(r*.77,(g,R)=>{arc(g,R,.4,2.6,2,.95);arc(g,R,3.5,5.7,2,.95);for(const a of [.4,2.6,3.5,5.7]){g.globalAlpha=1;g.beginPath();g.arc(Math.cos(a)*R,Math.sin(a)*R,3.2,0,TAU);g.fill()}ticks(g,R-7,60,4,5,8,.6)}),v:.2},
-   {...layer(r*.62,(g,R)=>{for(let i=0;i<24;i++)if(i%6!==5)arc(g,R-3,i/24*TAU+.03,(i+1)/24*TAU-.03,5,.55)}),v:-.14}];
-  LY.r=r;const n=230;PT=Array.from({length:n},(_,i)=>{const y=1-2*(i+.5)/n,q=Math.sqrt(1-y*y),a=i*2.39996;return [Math.cos(a)*q,y,Math.sin(a)*q]})}
- function size(){const s=cv.parentElement;W=s.clientWidth;Hh=s.clientHeight;if(!W||!Hh)return;D=Math.min(1.75,devicePixelRatio||1);cv.width=Math.round(W*D);cv.height=Math.round(Hh*D);build()}
- function draw(now){const t=(now-t0)/1000,al=!!H.alarm,C=al?'255,120,100':CY,X=W/2,Y=Hh/2,r=LY.r,boot=RM?1:Math.min(1,t/1.4),k=1-Math.pow(1-boot,3);
-  cx.setTransform(D,0,0,D,0,0);cx.clearRect(0,0,W,Hh);
-  talk+=((document.body.classList.contains('jx-talk')?1:0)-talk)*.2;pulse*=.93;
-  /* traits vers les quatre mesures */
-  cx.strokeStyle=`rgba(${CY},.5)`;cx.fillStyle=`rgb(${CY})`;cx.lineWidth=1;const sd=[[-1,-1,62],[1,-1,62],[-1,1,Hh-64],[1,1,Hh-64]];
-  for(const [sx,sy,y] of sd){const xe=X+sx*(W/2),xi=X+sx*(W/2-108*k),a=Math.atan2(sy,sx*1.15),px=X+Math.cos(a)*(r+5),py=Y+Math.sin(a)*(r+5);cx.beginPath();cx.moveTo(xe,y);cx.lineTo(xi,y);cx.lineTo(xi+(px-xi)*k,y+(py-y)*k);cx.stroke();cx.beginPath();cx.arc(px,py,2.4*k,0,TAU);cx.fill()}
-  /* halo */
-  const g=cx.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,`rgba(${C},${.34+talk*.2+pulse*.3})`);g.addColorStop(.45,`rgba(${C},.09)`);g.addColorStop(1,`rgba(${C},0)`);cx.globalAlpha=k;cx.fillStyle=g;cx.beginPath();cx.arc(X,Y,r,0,TAU);cx.fill();
-  LY.forEach((l,i)=>{const kk=Math.max(0,Math.min(1,k*1.6-i*.15));if(!kk)return;cx.save();cx.translate(X,Y);cx.rotate(t*l.v*(1+talk*2)+(1-kk)*2.5);cx.scale(kk,kk);cx.globalAlpha=kk;cx.drawImage(l.c,-l.s/2,-l.s/2,l.s,l.s);cx.restore()});
-  /* batterie de la maison : arc ambre si elle est basse */
-  const p=E?E.socp/100:0;batt+=(p-batt)*.06;cx.globalAlpha=k;cx.strokeStyle=`rgb(${p<.2?AM:C})`;cx.lineWidth=4;cx.lineCap='round';cx.beginPath();cx.arc(X,Y,r*.695,-Math.PI/2,-Math.PI/2+TAU*Math.max(.001,batt)*k);cx.stroke();cx.lineCap='butt';
-  /* onde : calme au repos, vive quand Jarvis parle */
-  const R0=r*.5,am=r*(.012+.075*talk+.05*pulse);cx.strokeStyle=`rgba(${C},.9)`;cx.lineWidth=1.6;cx.beginPath();for(let i=0;i<=120;i++){const a=i/120*TAU,q=R0+am*(Math.sin(a*8+t*6)*.6+Math.sin(a*13-t*9)*.4+Math.sin(a*3+t*2.4)*.5);const x=X+Math.cos(a)*q,y=Y+Math.sin(a)*q;i?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke();
-  /* globe de points */
-  const Rg=r*.4*k*(1+talk*.05*Math.sin(t*14)+pulse*.12),ca=Math.cos(t*.35),sa=Math.sin(t*.35),ct=Math.cos(.4),st=Math.sin(.4);cx.fillStyle=`rgb(${C})`;
-  for(const [x,y,z] of PT){const x1=x*ca+z*sa,z1=z*ca-x*sa,y2=y*ct-z1*st,z2=y*st+z1*ct,o=(z2+1)/2;cx.globalAlpha=(.12+o*.88)*k;const s=.7+o*1.7;cx.fillRect(X+x1*Rg-s/2,Y+y2*Rg-s/2,s,s)}
-  cx.globalAlpha=1}
- function loop(now){requestAnimationFrame(loop);if(now-last<32||document.hidden)return;const c=document.getElementById('hc');if(!c)return;
-  if(c!==cv){cv=c;cx=c.getContext('2d');size();new ResizeObserver(size).observe(c.parentElement);t0=now}
-  if(curPg()!=='home'||!W||(RM&&last))return;last=now;draw(now)}
- requestAnimationFrame(loop);if(RM)setInterval(()=>{if(W&&curPg()==='home')draw(performance.now()+5000)},5000);
- window.hudPulse=()=>{pulse=1}}
+{let G=null;const go=()=>{const c=document.getElementById('hc');if(!c){setTimeout(go,60);return}
+  G=globe(c,{texte:'JARVIS',sous:'CENTRE DE COMMANDE',mesures:true,visible:()=>curPg()==='home'&&document.getElementById('jvx')?.hidden!==false,alarme:()=>H.alarm,batterie:()=>E?E.socp/100:0});
+  onde(document.getElementById('hw'),document.getElementById('hw-e'),()=>curPg()==='home')};
+ setTimeout(go,0);window.hudPulse=()=>G?.pulse()}
 /* =====================================================================
    démarrage + rafraîchissements
    ===================================================================== */
